@@ -44,3 +44,47 @@ html[lang=ar] .hero-search .searchbar::before{content:"تحقق من التوف�
 .bottom .legal a{text-decoration:none;padding:7px 14px;border:1px solid rgba(255,255,255,.18);border-radius:999px;font-size:.84rem;line-height:1.2;transition:background .2s,border-color .2s}
 .bottom .legal a:hover,.bottom .legal a:focus-visible{background:rgba(255,255,255,.1);border-color:var(--gold)}
 @media(max-width:620px){.bottom{flex-direction:column;align-items:flex-start;gap:14px}}
+/* landing pages (hotels / things to do) */
+.lp-hero{margin-top:6px}
+.lp-hero figure{margin:0;border-radius:24px;overflow:hidden;box-shadow:var(--shadow-l);max-height:440px}
+.lp-hero img{width:100%;height:100%;max-height:440px;object-fit:cover;object-position:center 70%}
+.lp-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+.lp-facts{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:56px}
+.lp-facts div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.lp-facts b{display:block;font-family:var(--display);font-weight:500;font-size:1.1rem}
+.lp-facts span{color:var(--ink-60);font-size:.92rem}
+.lp-h{font-size:clamp(1.6rem,3vw,2.2rem);margin:64px 0 24px}
+.lp-facts+.lp-h{margin-top:0}
+.lp-why,.lp-links{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.lp-links{grid-template-columns:1fr 1fr}
+.lp-card{display:block;background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px}
+.lp-why h3,.lp-links h3{font-size:1.2rem}
+.lp-why p,.lp-links p{color:var(--ink-60);margin:0}
+.lp-links a.lp-card{transition:transform .2s,box-shadow .2s}
+.lp-links a.lp-card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.lp-rooms{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.lp-room{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.lp-room:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.lp-room img{width:100%;aspect-ratio:4/3;object-fit:cover}
+.lp-room div{padding:16px 18px 18px}
+.lp-room h3{font-size:1.15rem;margin:0 0 4px}
+.lp-room p{margin:0 0 10px;color:var(--ink-60);font-size:.92rem}
+.lp-more{color:var(--brass-d);font-weight:500;font-size:.92rem}
+.lp-note{margin-top:16px}.lp-note a{text-decoration:underline;text-underline-offset:3px}
+.lp-places{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.lp-place{display:flex;gap:16px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px}
+.lp-place .num{flex:none;width:44px;height:44px;border-radius:50%;background:var(--sand);color:var(--brass-d);display:grid;place-items:center;font-family:var(--display);font-size:1.2rem}
+.lp-place h3{font-size:1.15rem;margin:4px 0 6px}
+.lp-place p{margin:0;color:var(--ink-60);font-size:.96rem}
+.chip-t{display:inline-block;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--brass-d);background:var(--sand);border-radius:999px;padding:3px 10px}
+.lp-band{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-top:64px;padding:34px 38px;border-radius:24px;background:var(--espresso);color:#fff}
+.lp-band h2{font-size:1.7rem;margin:0 0 6px;color:#fff}
+.lp-band p{margin:0;color:rgba(255,255,255,.75)}
+.lp-band .lp-cta{margin:0}
+.lp-band .btn-ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
+.lp-band .btn-primary{background:var(--gold);color:var(--espresso)}
+@media(max-width:900px){.lp-facts{grid-template-columns:1fr 1fr}.lp-why,.lp-rooms{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){.lp-facts,.lp-why,.lp-rooms,.lp-links,.lp-places{grid-template-columns:1fr}.lp-band{padding:26px 22px}.lp-h{margin-top:48px}}
+/* keep focused fields clear of the floating Continue bar */
+html:has(body[data-page=book]){scroll-padding-bottom:190px}
+body[data-page=book] input,body[data-page=book] select,body[data-page=book] textarea,body[data-page=book] .plan-row,body[data-page=book] .qty-row{scroll-margin-bottom:190px}
