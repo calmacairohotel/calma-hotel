@@ -38,3 +38,5 @@ body[data-page=book] .fab-wa{bottom:110px}
 @media(max-width:620px){.hero-grid .collage{height:200px}.collage .c1{height:190px;width:100%}.collage .c2,.collage .c3,.collage .chip{display:none}.hero-search{margin-top:14px}.hero-search .searchbar::before{font-size:.98rem}}
 @media(max-width:620px){.hero-grid .collage{display:none}.hero-grid{gap:18px}}
 html[lang=ar] .hero-search .searchbar::before{content:"تحقق من التوفر — أفضل سعر، بدون بطاقة"}
+.times-box{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;margin-top:18px;padding:12px 16px;background:var(--sand);border:1px solid var(--line);border-radius:var(--radius-s);font-weight:500}
+.times-box small{flex:1 1 100%;font-weight:400;color:var(--ink-60)}

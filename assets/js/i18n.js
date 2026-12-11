@@ -386,6 +386,9 @@
 "Nile dinner cruise": "عشاء على النيل",
 "Alexandria day trip": "رحلة يوم إلى الإسكندرية",
 "Pickups and trips are requests — our team will confirm, suggest changes, or let you know if it isn't possible.": "الاستقبال والرحلات مجرد طلبات — سيؤكدها فريقنا أو يقترح تعديلًا أو يخبرك إن لم يكن ذلك ممكنًا.",
+"Nothing is charged now — you pay at the hotel. This is a booking request: it is confirmed only when our team replies to you on WhatsApp.": "لن يُخصم منك شيء الآن — تدفع في الفندق. هذا طلب حجز: يتأكد فقط عندما يرد عليك فريقنا على واتساب.",
+"Our reception is open 24 hours.": "الاستقبال مفتوح 24 ساعة.",
+"Check-in is from 12:00 noon and check-out is until 12:00 noon. Our reception is open 24 hours, so you can arrive at any time.": "تسجيل الوصول من 12:00 ظهرًا وتسجيل المغادرة حتى 12:00 ظهرًا. الاستقبال مفتوح 24 ساعة، يمكنك الوصول في أي وقت.",
 "16a 26 July St, Al Fawalah, Abdeen, Cairo": "16أ شارع 26 يوليو، الفوالة، عابدين، القاهرة",
 "Eng Abdelrahman Mohamed Nada": "Eng Abdelrahman Mohamed Nada"
 };
