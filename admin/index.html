@@ -155,6 +155,66 @@ td .muted { color: var(--muted); font-size: .82rem; display: block; }
   td { border: 0; padding: 4px 12px; }
   .top h1 { width: 100%; margin: 0; }
 }
+
+/* ---- v2 polish ---- */
+a.btn { text-decoration: none; }
+body { background: #F4EFE6; }
+.top { background: #1C1712; border-bottom: 0; box-shadow: 0 6px 24px -12px rgba(0,0,0,.5); }
+.top h1 { color: #fff; font-size: 1.1rem; letter-spacing: .02em; }
+.top h1 span { color: #D8A85E; }
+.top .btn { background: rgba(255,255,255,.08); color: #fff; border-color: rgba(255,255,255,.18); }
+.top .btn:hover { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.4); }
+.top .btn.gold { background: #D8A85E; color: #1C1712; border-color: #D8A85E; box-shadow: 0 6px 18px -8px rgba(216,168,94,.8); }
+.top .btn.gold:hover { background: #E6BC78; }
+.dirty { background: rgba(180,83,42,.18); color: #FFC9B0; padding: 4px 12px; border-radius: 999px; }
+.tabs { padding: 0 20px 10px; gap: 6px; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button { color: #CDBFA8; border: 0; border-radius: 999px; padding: 8px 16px; font-size: .92rem; transition: background .15s, color .15s; }
+.tabs button:hover { background: rgba(255,255,255,.08); color: #fff; }
+.tabs button.on { background: #fff; color: #1C1712; }
+#view { padding-top: 28px; }
+.card { border-radius: 18px; padding: 24px; box-shadow: 0 1px 2px rgba(34,26,18,.05), 0 10px 28px -18px rgba(34,26,18,.25); }
+.card > .row:first-child { padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+.card h2, .card h3 { letter-spacing: -.005em; }
+.hint { line-height: 1.7; }
+.f label { color: #3B3127; }
+.f input, .f select, .f textarea, .inp { padding: 11px 13px; border-radius: 12px; min-height: 44px; transition: border-color .15s, box-shadow .15s; }
+.f textarea { min-height: 96px; }
+.btn { min-height: 40px; transition: background .15s, border-color .15s, transform .1s; }
+.btn:active { transform: translateY(1px); }
+.btn.sm { min-height: 32px; }
+.btn:focus-visible, .tabs button:focus-visible, select:focus-visible { outline: 3px solid rgba(181,138,69,.5); outline-offset: 2px; }
+.item { border-radius: 16px; box-shadow: 0 1px 2px rgba(34,26,18,.04); transition: box-shadow .2s; }
+.item:hover { box-shadow: 0 10px 26px -16px rgba(34,26,18,.35); }
+.item-h { padding: 14px 16px; }
+.item-h img { width: 84px; height: 62px; }
+.stats { gap: 14px; }
+.stat { border-radius: 16px; padding: 18px 20px; box-shadow: 0 1px 2px rgba(34,26,18,.05); border-top: 3px solid var(--brass); }
+.stat b { font-size: 1.9rem; }
+table { border-radius: 16px; box-shadow: 0 1px 2px rgba(34,26,18,.05); }
+tbody tr:hover td { background: #FCFAF6; }
+th { padding: 13px 12px; letter-spacing: .02em; }
+td { padding: 14px 12px; }
+.st { cursor: pointer; padding: 6px 10px; }
+.req { display: block; margin-top: 8px; padding: 8px 10px; background: #FBF8F2; border: 1px solid var(--line); border-radius: 10px; font-size: .84rem; }
+.req b { color: var(--brass-d); }
+.req select { display: block; margin-top: 6px; width: 100%; border-radius: 8px; border: 1px solid var(--line); padding: 5px 8px; font-weight: 600; background: #fff; }
+.req select.Approved { background: #E8F3EC; } .req select.Declined { background: #F7E6DE; } .req select.Thinking { background: #FFF4DE; } .req select.Pending { background: #fff; }
+.subtabs button { padding: 8px 16px; transition: background .15s; }
+.subtabs button:hover:not(.on) { background: var(--bg); }
+.empty { background: #fff; border: 1px dashed var(--line); border-radius: 16px; }
+.toast { bottom: 28px; border-radius: 14px; box-shadow: 0 14px 36px -14px rgba(0,0,0,.5); }
+.login { background: radial-gradient(circle at 30% 20%, rgba(216,168,94,.25), transparent 55%), #1C1712; }
+.login form { border: 0; border-radius: 24px; padding: 38px; }
+.login h1 { font-size: 1.6rem; }
+@media (max-width: 760px) {
+  .top .in { padding: 10px 14px; gap: 8px; }
+  .top .in .btn { flex: 1 1 auto; }
+  #view { padding: 18px 14px 120px; }
+  .card { padding: 18px; border-radius: 16px; }
+  tr { background: #fff; border: 1px solid var(--line); border-radius: 14px; margin-bottom: 10px; padding: 10px 0; }
+  table { border: 0; background: none; box-shadow: none; }
+}
 </style>
 </head>
 <body>

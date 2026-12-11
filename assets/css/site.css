@@ -88,3 +88,23 @@ html[lang=ar] .hero-search .searchbar::before{content:"تحقق من التوف�
 /* keep focused fields clear of the floating Continue bar */
 html:has(body[data-page=book]){scroll-padding-bottom:190px}
 body[data-page=book] input,body[data-page=book] select,body[data-page=book] textarea,body[data-page=book] .plan-row,body[data-page=book] .qty-row{scroll-margin-bottom:190px}
+@media(max-width:440px){.nav-actions{gap:6px;min-width:0}.nav-actions .btn{padding-inline:15px}.nav .brand{min-width:0}.nav .brand>span b{letter-spacing:.14em}.lang-switch{padding-inline:2px}}
+@media(max-width:360px){.nav .brand>span b{font-size:1.1rem}.nav-actions .btn{padding-inline:11px}}
+@media(max-width:340px){.nav .brand svg{width:26px;height:26px}.nav .brand>span b{font-size:.95rem;letter-spacing:.08em}.nav-actions .btn{padding-inline:9px;font-size:.82rem}.nav-actions{gap:3px}.lang-switch{font-size:.82rem}}
+/* sub-page headers */
+.phead{position:relative;padding:44px 0 40px;margin-bottom:8px;background:linear-gradient(135deg,#F3ECDF 0%,#FBF8F2 70%);border-bottom:1px solid var(--line);overflow:hidden}
+.phead::before{content:"";position:absolute;inset-inline-end:-120px;top:-140px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle at 40% 40%,rgba(216,168,94,.35),rgba(216,168,94,0) 65%);pointer-events:none}
+.phead::after{content:"";position:absolute;inset-inline-end:6%;bottom:-60px;width:220px;height:220px;border-radius:50% 50% 0 0;border:2px solid rgba(181,138,69,.28);border-bottom:0;pointer-events:none}
+.phead .wrap{position:relative;z-index:1}
+.phead .crumbs{display:inline-flex;align-items:center;gap:6px;padding:5px 14px;background:rgba(255,255,255,.75);border:1px solid var(--line);border-radius:999px;font-size:.82rem;color:var(--ink-60)}
+.phead .crumbs a{color:var(--brass-d);font-weight:500}
+.phead h1{position:relative;font-size:clamp(2rem,4.2vw,3.2rem);margin:18px 0 0;padding-inline-start:18px}
+.phead h1::before{content:"";position:absolute;inset-inline-start:0;top:.18em;bottom:.18em;width:5px;border-radius:4px;background:linear-gradient(var(--gold),var(--brass-d))}
+.phead p{margin-top:14px;padding-inline-start:18px;max-width:660px}
+@media(max-width:620px){.phead{padding:26px 0 26px}.phead::before{width:260px;height:260px;top:-90px}.phead::after{display:none}.phead h1{padding-inline-start:14px}.phead p{padding-inline-start:14px;font-size:1rem}}
+/* journeys */
+.jrow{grid-template-columns:400px 1fr;gap:0;align-items:stretch}
+.jrow>img,.jrow>picture,.jrow>picture img{height:100%;min-height:0}
+.jrow>img,.jrow>picture{align-self:stretch;max-height:420px;width:100%}
+.jrow .jb{padding:30px 32px;justify-content:center}
+@media(max-width:860px){.jrow{grid-template-columns:minmax(0,1fr)}.jrow>img,.jrow>picture{height:220px;max-height:220px}.jrow .jb{padding:20px 20px 24px}}
