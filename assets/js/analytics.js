@@ -1,7 +1,7 @@
 /* Google Analytics 4 — paste your Measurement ID below (looks like G-ABC123XYZ9).
    While it is empty, nothing is loaded and no data is sent. */
 (function () {
-  var GA_ID = '';
+  var GA_ID = 'G-2RG50MT7C5';
   if (!GA_ID || !/^G-[A-Z0-9]+$/.test(GA_ID)) return;
   if (navigator.doNotTrack === '1') return;
   var s = document.createElement('script');
