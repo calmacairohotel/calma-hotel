@@ -447,8 +447,9 @@
     ATTRS.forEach(function (a) { var v = e.getAttribute && e.getAttribute(a); if (v && has(v)) { var t = tr(v); if (t !== v) e.setAttribute(a, t); } });
     if (e.nodeName === 'A') {
       var h = e.getAttribute('href');
+      var isSwitch = /(^|\s)lang-switch(\s|$)/.test(e.className || '') || e.getAttribute('hreflang') === 'en';
       if (h) {
-        var n = arHref(h); if (n !== h) e.setAttribute('href', n);
+        var n = isSwitch ? h : arHref(h); if (n !== h) e.setAttribute('href', n);
         var w = h.match(/^(https:\/\/wa\.me\/\d+\?text=)(.*)$/);
         if (w) { try { var d = decodeURIComponent(w[2]), t = tr(d); if (t !== d) e.setAttribute('href', w[1] + encodeURIComponent(t)); } catch (x) {} }
       }
