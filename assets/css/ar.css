@@ -50,3 +50,12 @@ html[dir=rtl] .prose{max-width:960px}
  .ar-links{flex-wrap:nowrap;overflow-x:auto;width:100%;white-space:nowrap;scrollbar-width:none;padding-bottom:4px}
  .ar-links::-webkit-scrollbar{display:none}
 }
+/* ---- RTL support for the shared (English-first) components ---- */
+html[dir=rtl] .carousel,html[dir=rtl] .carousel .track,html[dir=rtl] .thumbs{direction:ltr}
+html[dir=rtl] .carousel .count,html[dir=rtl] .carousel .badge{direction:rtl}
+html[dir=rtl] .btn svg:has(line[x1="4"][x2="20"]){transform:scaleX(-1)}
+html[dir=rtl] input[type=tel],html[dir=rtl] input[type=email]{direction:ltr;text-align:right}
+html[dir=rtl] input[type=tel]::placeholder,html[dir=rtl] input[type=email]::placeholder{direction:rtl}
+html[dir=rtl] .lang-switch{font-family:'Jost',system-ui,sans-serif;font-weight:500;padding:8px 10px}
+.lang-switch{font-weight:500;padding:8px 10px;color:var(--brass-d)}
+html[dir=rtl] .btn-wa{background:#177a43;color:#fff}
