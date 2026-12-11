@@ -90,6 +90,7 @@ function doPost(e) {
     if (action === 'uploadImage') return jsonOutput(uploadImage(data));
     if (action === 'listBookings') return jsonOutput(listBookings(data.limit));
     if (action === 'updateBooking') return jsonOutput(updateBooking(data.row, data.status));
+    if (action === 'updateRequest') return jsonOutput(updateRequest(data.row, data.field, data.status));
     if (action === 'changePassword') {
       if (!data.newPassword || String(data.newPassword).length < 10) return jsonOutput({ status: 'error', message: 'too-short' });
       PropertiesService.getScriptProperties().setProperty('ADMIN_PASSWORD', String(data.newPassword));
@@ -173,12 +174,13 @@ function handleBooking(data) {
     var rowNumber = sheet.getLastRow() + 1;
     var code = 'CLM-' + Utilities.formatString('%05d', rowNumber - 1);
     var timestamp = new Date();
+    var stamp = Utilities.formatDate(timestamp, HOTEL_TZ, 'yyyy-MM-dd HH:mm'); // booking date & time, Cairo time
     var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
     units.forEach(function (x, k) {
       var cur = x.currency || data.currency || '';
       var first = k === 0;
       var row = {
-        'Timestamp': timestamp, 'Booking Code': k ? code + '-' + (k + 1) : code, 'Full Name': data.name || '', 'Phone': data.phone || '', 'Email': data.email || '',
+        'Timestamp': stamp, 'Booking Code': k ? code + '-' + (k + 1) : code, 'Full Name': data.name || '', 'Phone': data.phone || '', 'Email': data.email || '',
         'Check-in': data.checkin || '', 'Check-out': data.checkout || '', 'Room Type': x.room || '', 'Guests': (x.adults + x.children) || data.guests || '',
         'Message': first ? (data.message || '') : '', 'Source': data.source || 'Website', 'Status': 'New', 'Gold Card': '',
         'Nights': data.nights || '', 'Adults': x.adults || '', 'Children': x.children || '',
@@ -241,6 +243,18 @@ function updateBooking(row, status) {
   row = Number(row);
   if (!row || row < 2 || row > sheet.getLastRow()) return { status: 'error', message: 'bad-row' };
   sheet.getRange(row, headers.indexOf('Status') + 1).setValue(status);
+  return { status: 'ok' };
+}
+
+/** Approve / decline / "thinking" for a guest's pickup or trips request. */
+function updateRequest(row, field, status) {
+  if (['Pickup Status', 'Trips Status'].indexOf(field) < 0) return { status: 'error', message: 'bad-field' };
+  if (REQUEST_STATUSES.indexOf(status) < 0) return { status: 'error', message: 'bad-status' };
+  var sheet = getBookingSheet();
+  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  row = Number(row);
+  if (!row || row < 2 || row > sheet.getLastRow()) return { status: 'error', message: 'bad-row' };
+  sheet.getRange(row, headers.indexOf(field) + 1).setValue(status);
   return { status: 'ok' };
 }
 
@@ -414,6 +428,8 @@ function getBookingSheet() {
   }
   sheet.getRange(1, 1, 1, sheet.getLastColumn()).setFontWeight('bold');
   sheet.setFrozenRows(1);
+  var tsCol = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].indexOf('Timestamp');
+  if (tsCol >= 0) sheet.setColumnWidth(tsCol + 1, 140); // keep the booking date readable
   return sheet;
 }
 
