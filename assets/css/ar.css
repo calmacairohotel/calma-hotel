@@ -17,3 +17,45 @@ html[dir=rtl] .nav .wrap{flex-wrap:wrap;gap:12px 24px}
 .prose .btn-primary{color:#fff}
 .crumbs{direction:rtl}
 @media(max-width:700px){.ar-links{font-size:.92rem;gap:4px 14px}.phead{padding-top:36px}}
+
+html[dir=rtl] .phead{padding:40px 0 8px}
+html[dir=rtl] .phead h1{font-size:clamp(1.8rem,4.4vw,3rem);line-height:1.35}
+html[dir=rtl] .section.tight{padding:28px 0 60px}
+html[dir=rtl] .prose{margin-inline:auto}
+.ar-hero{display:block;width:100%;height:auto;max-height:420px;object-fit:cover;border-radius:22px;margin-top:22px;aspect-ratio:1200/520}
+.prose ul.feat{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.prose ul.feat li{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px 14px 14px;margin:0;display:flex;gap:10px;align-items:flex-start}
+.prose ul.feat li::before{content:"✓";color:var(--ok);font-weight:700}
+.room-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;margin:16px 0}
+.room-cards .rc{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.room-cards .rc img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;display:block}
+.room-cards .rc-b{padding:16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.room-cards .rc h3{margin:0;font-size:1.1rem}
+.room-cards .rc p{margin:0;color:var(--ink-60);font-size:.95rem}
+.room-cards .rc .btn{margin-top:auto;align-self:flex-start;text-decoration:none;color:var(--ink)}
+.btn-sm{padding:10px 18px;font-size:.92rem}
+.btn-wa{background:#1f9d57;color:#fff}
+.ar-cta{display:none}
+@media(max-width:760px){
+ .ar-cta{display:flex;gap:10px;position:fixed;inset-inline:0;bottom:0;z-index:60;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(251,248,242,.96);border-top:1px solid var(--line);backdrop-filter:blur(10px)}
+ .ar-cta .btn{flex:1;margin:0;padding:13px 10px}
+ html[dir=rtl] body{padding-bottom:78px}
+ .ar-hero{border-radius:16px;aspect-ratio:4/3}
+}
+html[dir=rtl] .prose{max-width:960px}
+.ar-hero{max-width:960px;margin-inline:auto}
+@media(max-width:760px){
+ html[dir=rtl] .nav .btn{display:none}
+ html[dir=rtl] .nav .wrap{gap:6px}
+ .ar-links{flex-wrap:nowrap;overflow-x:auto;width:100%;white-space:nowrap;scrollbar-width:none;padding-bottom:4px}
+ .ar-links::-webkit-scrollbar{display:none}
+}
+/* ---- RTL support for the shared (English-first) components ---- */
+html[dir=rtl] .carousel,html[dir=rtl] .carousel .track,html[dir=rtl] .thumbs{direction:ltr}
+html[dir=rtl] .carousel .count,html[dir=rtl] .carousel .badge{direction:rtl}
+html[dir=rtl] .btn svg:has(line[x1="4"][x2="20"]){transform:scaleX(-1)}
+html[dir=rtl] input[type=tel],html[dir=rtl] input[type=email]{direction:ltr;text-align:right}
+html[dir=rtl] input[type=tel]::placeholder,html[dir=rtl] input[type=email]::placeholder{direction:rtl}
+html[dir=rtl] .lang-switch{font-family:'Jost',system-ui,sans-serif;font-weight:500;padding:8px 10px}
+.lang-switch{font-weight:500;padding:8px 10px;color:var(--brass-d)}
+html[dir=rtl] .btn-wa{background:#177a43;color:#fff}
