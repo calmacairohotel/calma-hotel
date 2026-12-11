@@ -42,10 +42,13 @@ var SHEET_HEADERS = [
   'Check-in', 'Check-out', 'Room Type', 'Guests', 'Message',
   'Source', 'Status', 'Gold Card',
   'Nights', 'Adults', 'Children', 'Total', 'Arrival', 'Room ID',
-  'Rate Plan', 'Promotion', 'Promo Code', 'Price Before Discount', 'Discount', 'Taxes'
+  'Rate Plan', 'Promotion', 'Promo Code', 'Price Before Discount', 'Discount', 'Taxes',
+  'Pickup', 'Pickup Status', 'Trips', 'Trips Status'
 ];
+var REQUEST_STATUSES = ['Pending', 'Approved', 'Declined', 'Thinking'];
+var MAX_ROOMS = 9;
 var HOTEL_TZ = 'Africa/Cairo';
-var BACKEND_VERSION = '2026-10-25';
+var BACKEND_VERSION = '2026-12-11';
 var ACTIVE_STATUSES = ['New', 'Confirmed', 'Checked-in', 'Completed'];
 
 /** GET: live website content (public) or a health check. */
@@ -120,6 +123,7 @@ function sanitizeBooking(data) {
   if (!String(data.name || '').trim()) return 'missing-name';
   data.name = clean(data.name, 100); data.phone = clean(phone, 25); data.email = clean(email, 120);
   data.message = clean(data.message, 1000); data.arrival = clean(data.arrival, 100);
+  data.pickup = clean(data.pickup, 200); data.trips = clean(data.trips, 300);
   data.promoCode = clean(data.promoCode, 40); data.source = clean(data.source || 'Website', 40);
   return '';
 }
@@ -131,22 +135,62 @@ function handleBooking(data) {
   lock.waitLock(30000);
   try {
     var sheet = getBookingSheet();
-    var checked = checkAndPrice(data);
-    if (checked.error) return { status: 'error', message: checked.error };
+    // one entry per room; older clients send a single room in the top-level fields
+    var req = (data.rooms && data.rooms.length) ? data.rooms.slice(0, MAX_ROOMS) : [{
+      roomId: data.roomId, planId: data.planId, adults: data.adults, children: data.children
+    }];
+    var pending = (data.checkin && data.checkout) ? bookedMap(data.checkin, data.checkout) : {};
+    var units = [];
+    for (var u = 0; u < req.length; u++) {
+      var unit = {
+        roomId: req[u].roomId || '', planId: req[u].planId || '', room: req[u].room || data.room || '',
+        adults: Number(req[u].adults) || 0, children: Number(req[u].children) || 0,
+        checkin: data.checkin, checkout: data.checkout, promoCode: data.promoCode,
+        total: req[u].total, base: req[u].base, discount: req[u].discount, planName: req[u].planName || data.planName || '',
+        currency: data.currency
+      };
+      if (req.length === 1) { unit.adults = Number(data.adults) || unit.adults; unit.children = Number(data.children) || unit.children; unit.total = data.total; unit.base = data.base; unit.discount = data.discount; }
+      var checked = checkAndPrice(unit, pending);
+      if (checked.error) return { status: 'error', message: checked.error };
+      units.push(unit);
+    }
+    // combined figures for the owner email / Gold Card
+    var sum = function (k) { var t = 0, any = false; units.forEach(function (x) { if (x[k] !== '' && x[k] != null) { t += Number(x[k]) || 0; any = true; } }); return any ? Math.round(t * 100) / 100 : ''; };
+    var allPriced = units.every(function (x) { return x.total !== '' && x.total != null; });
+    data.rooms = units;
+    data.room = units.map(function (x) { return x.room; }).join(' + ');
+    data.planName = units.map(function (x) { return x.planName; }).filter(function (x, k, a) { return x && a.indexOf(x) === k; }).join(' + ');
+    data.promo = (units.filter(function (x) { return x.promo; })[0] || {}).promo || '';
+    data.adults = units.reduce(function (t, x) { return t + x.adults; }, 0) || data.adults;
+    data.children = units.reduce(function (t, x) { return t + x.children; }, 0);
+    data.guests = (Number(data.adults) || 0) + (Number(data.children) || 0);
+    data.total = allPriced ? sum('total') : '';
+    data.base = allPriced ? sum('base') : '';
+    data.discount = allPriced ? sum('discount') : '';
+    data.taxes = allPriced ? sum('taxes') : '';
+    data.currency = units[0].currency || data.currency;
+
     var rowNumber = sheet.getLastRow() + 1;
     var code = 'CLM-' + Utilities.formatString('%05d', rowNumber - 1);
     var timestamp = new Date();
-    var row = {
-      'Timestamp': timestamp, 'Booking Code': code, 'Full Name': data.name || '', 'Phone': data.phone || '', 'Email': data.email || '',
-      'Check-in': data.checkin || '', 'Check-out': data.checkout || '', 'Room Type': data.room || '', 'Guests': data.guests || '',
-      'Message': data.message || '', 'Source': data.source || 'Website', 'Status': 'New', 'Gold Card': '',
-      'Nights': data.nights || '', 'Adults': data.adults || '', 'Children': data.children || '',
-      'Total': data.total ? (data.currency || '') + ' ' + data.total : '', 'Arrival': data.arrival || '', 'Room ID': data.roomId || '',
-      'Rate Plan': data.planName || '', 'Promotion': data.promo || '', 'Promo Code': data.promo && data.promoCode ? String(data.promoCode).toUpperCase() : '',
-      'Price Before Discount': data.base || '', 'Discount': data.discount || '', 'Taxes': data.taxes || ''
-    };
     var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
-    sheet.appendRow(headers.map(function (h) { return row.hasOwnProperty(h) ? row[h] : ''; }));
+    units.forEach(function (x, k) {
+      var cur = x.currency || data.currency || '';
+      var first = k === 0;
+      var row = {
+        'Timestamp': timestamp, 'Booking Code': k ? code + '-' + (k + 1) : code, 'Full Name': data.name || '', 'Phone': data.phone || '', 'Email': data.email || '',
+        'Check-in': data.checkin || '', 'Check-out': data.checkout || '', 'Room Type': x.room || '', 'Guests': (x.adults + x.children) || data.guests || '',
+        'Message': first ? (data.message || '') : '', 'Source': data.source || 'Website', 'Status': 'New', 'Gold Card': '',
+        'Nights': data.nights || '', 'Adults': x.adults || '', 'Children': x.children || '',
+        'Total': x.total ? cur + ' ' + x.total : '', 'Arrival': data.arrival || '', 'Room ID': x.roomId || '',
+        'Rate Plan': x.planName || '', 'Promotion': x.promo || '', 'Promo Code': x.promo && data.promoCode ? String(data.promoCode).toUpperCase() : '',
+        'Price Before Discount': x.base || '', 'Discount': x.discount || '', 'Taxes': x.taxes || '',
+        'Pickup': first ? (data.pickup || '') : '', 'Pickup Status': first && data.pickup ? 'Pending' : '',
+        'Trips': first ? (data.trips || '') : '', 'Trips Status': first && data.trips ? 'Pending' : ''
+      };
+      sheet.appendRow(headers.map(function (h) { return row.hasOwnProperty(h) ? row[h] : ''; }));
+    });
+    addStatusDropdowns(sheet, headers, rowNumber, units.length);
 
     var result = buildGoldCard(code, data, timestamp);
     var goldCardCell = sheet.getRange(rowNumber, headers.indexOf('Gold Card') + 1);
@@ -158,6 +202,15 @@ function handleBooking(data) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/** Approve / Decline / Thinking dropdowns for pickup and trip requests. */
+function addStatusDropdowns(sheet, headers, firstRow, count) {
+  var rule = SpreadsheetApp.newDataValidation().requireValueInList(REQUEST_STATUSES, true).setAllowInvalid(false).build();
+  ['Pickup Status', 'Trips Status'].forEach(function (h) {
+    var c = headers.indexOf(h);
+    if (c >= 0) sheet.getRange(firstRow, c + 1, count, 1).setDataValidation(rule);
+  });
 }
 
 function listBookings(limit) {
@@ -231,7 +284,7 @@ function bookedMap(from, to) {
  * respected, and the price re-calculated (never trust the browser's total).
  * Fills data.total / base / discount / taxes / promo / planName in place.
  */
-function checkAndPrice(data) {
+function checkAndPrice(data, pending) {
   var content = readContent();
   if (!content || !data.roomId || !data.checkin || !data.checkout) return {};
   var room = (content.rooms || []).filter(function (r) { return r.id === data.roomId; })[0];
@@ -242,8 +295,14 @@ function checkAndPrice(data) {
   });
   if (q.closed) return { error: 'not-available' };
   if (!q.minOk || !q.maxOk || q.cta || q.ctd) return { error: 'restricted' };
-  var left = CalmaPricing.left(room, data.checkin, data.checkout, bookedMap(data.checkin, data.checkout));
+  var booked = pending || bookedMap(data.checkin, data.checkout);
+  var left = CalmaPricing.left(room, data.checkin, data.checkout, booked);
   if (left === 0) return { error: 'sold-out' };
+  if (pending) { // count this room as taken so a second unit of the same type is checked correctly
+    booked[room.id] = booked[room.id] || {};
+    for (var d = data.checkin, n = 0; d < data.checkout && n < 120; d = CalmaPricing.add(d, 1), n++) booked[room.id][d] = (booked[room.id][d] || 0) + 1;
+  }
+  data.room = room.name;
   data.planName = q.plan.name;
   data.promo = q.promo ? q.promo.name + ' (-' + q.promo.pct + '%)' : '';
   if (q.priced) { data.total = q.grand; data.base = q.base; data.discount = q.discount; data.taxes = q.taxes; }
@@ -378,7 +437,13 @@ function notifyOwner(data, code, cardUrl, timestamp) {
     'Check-in: ' + (data.checkin || '-'),
     'Check-out: ' + (data.checkout || '-') + (data.nights ? ' (' + data.nights + ' nights)' : ''),
     'Guests: ' + (data.adults || data.guests || '-') + ' adults' + (data.children ? ', ' + data.children + ' children' : ''),
+    (data.rooms && data.rooms.length > 1 ? 'Rooms:\n' + data.rooms.map(function (x, k) { return '  ' + (k + 1) + '. ' + x.room + ' — ' + (x.planName || '') + ' (' + (x.adults + x.children) + ' guests)' + (x.total ? ' — ' + (data.currency || '') + ' ' + x.total : ''); }).join('\n') : 'Rooms: 1'),
+    'Price before discount: ' + (data.base ? (data.currency || '') + ' ' + data.base : '-'),
+    'Discount: ' + (data.discount ? (data.currency || '') + ' ' + data.discount : '-'),
+    'Taxes: ' + (data.taxes ? (data.currency || '') + ' ' + data.taxes : '-'),
     'Total: ' + (data.total ? (data.currency || '') + ' ' + data.total : 'price on request'),
+    'Airport / station pickup request: ' + (data.pickup || 'none') + (data.pickup ? '  → set "Pickup Status" in the sheet (Approved / Declined / Thinking)' : ''),
+    'Trips request: ' + (data.trips || 'none') + (data.trips ? '  → set "Trips Status" in the sheet' : ''),
     'Arrival: ' + (data.arrival || '-'),
     'Notes: ' + (data.message || '-'),
     'Received: ' + timestamp, '',

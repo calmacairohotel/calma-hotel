@@ -4,3 +4,22 @@
 .book-grid>*{min-width:0}.book-grid input,.book-grid select,.book-grid textarea{max-width:100%}
 .room-wide>*,.hero-grid>*,.rooms-grid>*,.journeys>*,.perks>*,.amen>*,.footer .cols>*{min-width:0}
 .room-wide .foot .btn{max-width:100%}
+/* booking wizard: floating Continue bar + multi-room */
+.wiz-nav{position:sticky;bottom:0;z-index:55;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:22px -28px -28px;padding:12px 28px calc(12px + env(safe-area-inset-bottom));background:rgba(255,255,255,.98);border-top:1px solid var(--line);box-shadow:0 -10px 24px -14px rgba(34,26,18,.25);border-radius:0 0 var(--radius) var(--radius)}
+.wiz-nav .wiz-sum{flex:1 1 100%;font-size:.9rem;color:var(--ink-60);min-width:0}
+.wiz-nav .wiz-sum b{color:var(--ink)}
+.wiz-nav .wiz-sum .warn{color:var(--warn)}
+.wiz-nav [data-next],.wiz-nav [type=submit]{margin-inline-start:auto}
+@media(min-width:620px){.wiz-nav .wiz-sum{flex:1 1 auto}}
+body[data-page=book] .fab-wa{bottom:110px}
+.qty-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:10px 14px;border:1px dashed var(--line);border-radius:var(--radius-s);font-size:.92rem}
+.qty{display:flex;align-items:center;gap:12px}
+.qty button{width:36px;height:36px;border-radius:50%;border:1px solid var(--brass);background:#fff;font-size:1.2rem;line-height:1;cursor:pointer}
+.qty button:disabled{opacity:.35;cursor:not-allowed}
+.qty b{min-width:20px;text-align:center}
+.multi-hint{margin:4px 0 14px;font-size:.9rem}
+@media(max-width:700px){.wiz-nav{margin:18px -18px -22px;padding-inline:18px}}
+.fgrid fieldset.trips{border:0;padding:0;margin:0;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px 14px}
+.trips legend{padding:0;margin-bottom:8px;font-weight:500;font-size:.9rem}
+.chk{display:flex;align-items:center;gap:8px;font-size:.92rem;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--brass)}
