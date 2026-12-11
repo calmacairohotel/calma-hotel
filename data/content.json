@@ -14,8 +14,8 @@
     "directDiscountText": "Book direct & save 30% vs Booking.com",
     "bookingComUrl": "https://www.booking.com/hotel/eg/koko-zbky.html",
     "announcement": "",
-    "checkinTime": "",
-    "checkoutTime": "",
+    "checkinTime": "12:00 noon",
+    "checkoutTime": "12:00 noon",
     "heroImages": [
       "/assets/img/h/lobby-reception.webp",
       "/assets/img/h/double-1.webp",
