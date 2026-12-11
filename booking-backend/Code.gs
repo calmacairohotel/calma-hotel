@@ -24,7 +24,10 @@
  *************************************************************/
 
 // ---------------------- CONFIG ----------------------
-var OWNER_EMAIL   = 'hatemahmedsayedss2233@gmail.com';
+// Owner e-mail and admin password are NOT stored in this file (it is public on GitHub).
+// Set them once in: Project Settings ▸ Script Properties ▸ Add property
+//   OWNER_EMAIL     = the address that receives booking notifications
+//   ADMIN_PASSWORD  = a strong password (12+ characters) for /admin/
 var SHEET_NAME    = 'Bookings';
 var DRIVE_FOLDER  = 'CALMA Gold Cards';
 var IMAGES_FOLDER = 'CALMA Website Images';
@@ -32,9 +35,6 @@ var CONTENT_FILE  = 'calma-website-content.json';
 var HOTEL_NAME    = 'CALMA Hotel';
 var HOTEL_PHONE   = '+20 12 7373 6667';
 var VOUCHER_PCT   = '15%';
-// First admin password. Change it from the admin panel after the first login
-// (the new one is stored privately in Script Properties and overrides this).
-var DEFAULT_ADMIN_PASSWORD = 'calma2026';
 // ------------------------------------------------------
 
 var SHEET_HEADERS = [
@@ -70,7 +70,16 @@ function doPost(e) {
   try {
     if (action === 'book') return jsonOutput(handleBooking(data));
     if (action === 'login') {
-      if (String(data.password || '') !== getAdminPassword()) return jsonOutput({ status: 'error', message: 'wrong-password' });
+      var cache = CacheService.getScriptCache();
+      if (Number(cache.get('loginFails') || 0) >= 5) return jsonOutput({ status: 'error', message: 'too-many-attempts' });
+      var pw = getAdminPassword();
+      if (!pw) return jsonOutput({ status: 'error', message: 'not-configured' });
+      if (!safeEqual(String(data.password || ''), pw)) {
+        cache.put('loginFails', String(Number(cache.get('loginFails') || 0) + 1), 900); // 5 wrong tries → locked 15 min
+        Utilities.sleep(1000);
+        return jsonOutput({ status: 'error', message: 'wrong-password' });
+      }
+      cache.remove('loginFails');
       return jsonOutput({ status: 'ok', token: makeToken() });
     }
     if (!checkToken(data.token)) return jsonOutput({ status: 'error', message: 'not-authorised' });
@@ -79,7 +88,7 @@ function doPost(e) {
     if (action === 'listBookings') return jsonOutput(listBookings(data.limit));
     if (action === 'updateBooking') return jsonOutput(updateBooking(data.row, data.status));
     if (action === 'changePassword') {
-      if (!data.newPassword || String(data.newPassword).length < 6) return jsonOutput({ status: 'error', message: 'too-short' });
+      if (!data.newPassword || String(data.newPassword).length < 10) return jsonOutput({ status: 'error', message: 'too-short' });
       PropertiesService.getScriptProperties().setProperty('ADMIN_PASSWORD', String(data.newPassword));
       return jsonOutput({ status: 'ok' });
     }
@@ -91,7 +100,33 @@ function doPost(e) {
 
 // ---------------------- bookings ----------------------
 
+/** Cleans text coming from the public form: strips control chars, caps length and
+ *  neutralises spreadsheet formulas (=, +, -, @ at the start). */
+function clean(v, max) {
+  var t = String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, max || 200);
+  return /^[=+\-@]/.test(t) ? "'" + t : t;
+}
+function safeEqual(a, b) {
+  a = String(a); b = String(b);
+  var d = a.length ^ b.length;
+  for (var i = 0; i < Math.max(a.length, b.length); i++) d |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return d === 0;
+}
+function sanitizeBooking(data) {
+  var email = String(data.email || '').trim();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return 'bad-email';
+  var phone = String(data.phone || '').trim();
+  if (phone && !/^[0-9+()\-\s.]{6,25}$/.test(phone)) return 'bad-phone';
+  if (!String(data.name || '').trim()) return 'missing-name';
+  data.name = clean(data.name, 100); data.phone = clean(phone, 25); data.email = clean(email, 120);
+  data.message = clean(data.message, 1000); data.arrival = clean(data.arrival, 100);
+  data.promoCode = clean(data.promoCode, 40); data.source = clean(data.source || 'Website', 40);
+  return '';
+}
+
 function handleBooking(data) {
+  var bad = sanitizeBooking(data);
+  if (bad) return { status: 'error', message: bad };
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -248,9 +283,12 @@ function saveContent(content) {
 
 function uploadImage(data) {
   if (!data.data) return { status: 'error', message: 'no-data' };
+  var mime = String(data.mime || 'image/jpeg').toLowerCase();
+  if (['image/jpeg', 'image/png', 'image/webp', 'image/gif'].indexOf(mime) < 0) return { status: 'error', message: 'bad-type' };
   var bytes = Utilities.base64Decode(String(data.data).replace(/^data:[^,]+,/, ''));
+  if (bytes.length > 8 * 1024 * 1024) return { status: 'error', message: 'too-large' };
   var name = (data.name || 'photo') .replace(/[^\w.\-]+/g, '-').slice(0, 60);
-  var blob = Utilities.newBlob(bytes, data.mime || 'image/jpeg', Date.now() + '-' + name);
+  var blob = Utilities.newBlob(bytes, mime, Date.now() + '-' + name);
   var file = contentFolder().createFile(blob);
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return { status: 'ok', id: file.getId(), url: 'https://lh3.googleusercontent.com/d/' + file.getId() + '=w1600' };
@@ -259,13 +297,16 @@ function uploadImage(data) {
 // ---------------------- admin auth ----------------------
 
 function getAdminPassword() {
-  return PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD') || DEFAULT_ADMIN_PASSWORD;
+  return PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD') || '';
+}
+function getOwnerEmail() {
+  return PropertiesService.getScriptProperties().getProperty('OWNER_EMAIL') || Session.getEffectiveUser().getEmail();
 }
 function tokenSecret() {
   var p = PropertiesService.getScriptProperties();
   var s = p.getProperty('TOKEN_SECRET');
   if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); p.setProperty('TOKEN_SECRET', s); }
-  return s + '|' + getAdminPassword(); // changing the password logs everyone out
+  return s + '|' + (getAdminPassword() || 'unset'); // changing the password logs everyone out
 }
 function sign(text) {
   return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(text, tokenSecret()));
@@ -278,13 +319,13 @@ function checkToken(token) {
   if (!token) return false;
   var parts = String(token).split('.');
   if (parts.length !== 2 || Number(parts[0]) < Date.now()) return false;
-  return sign(parts[0]) === parts[1];
+  return safeEqual(sign(parts[0]), parts[1]);
 }
 
 /** Quick manual test of the booking + Gold Card flow (Run ▷ in the editor). */
 function testGoldCard() {
   var result = buildGoldCard('TEST-00000', {
-    name: 'Test Guest', phone: '+20 100 000 0000', email: 'test@example.com',
+    name: 'Test Guest', phone: '+20 100 000 0000', email: 'test@calmacairohotel.com',
     checkin: '2026-09-01', checkout: '2026-09-03', room: 'Deluxe Double Room', guests: 2
   }, new Date());
   Logger.log(result.url ? ('SUCCESS — Gold Card URL: ' + result.url) : ('FAILED — error was: ' + result.error));
@@ -345,7 +386,7 @@ function notifyOwner(data, code, cardUrl, timestamp) {
     'Manage bookings: https://calmacairohotel.com/admin/',
     'Full record: ' + SpreadsheetApp.getActiveSpreadsheet().getUrl()
   ];
-  MailApp.sendEmail(OWNER_EMAIL, subject, lines.join('\n'));
+  MailApp.sendEmail(getOwnerEmail(), subject, lines.join('\n'));
 }
 
 function jsonOutput(obj) {
