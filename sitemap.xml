@@ -1,27 +1,98 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://calmacairohotel.com/</loc>
-    <lastmod>2026-10-25</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-12-11</lastmod>
     <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://calmacairohotel.com/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://calmacairohotel.com/ar/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://calmacairohotel.com/"/>
+  </url>
+  <url>
+    <loc>https://calmacairohotel.com/ar/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://calmacairohotel.com/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://calmacairohotel.com/ar/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://calmacairohotel.com/"/>
   </url>
   <url>
     <loc>https://calmacairohotel.com/rooms/</loc>
-    <lastmod>2026-10-25</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-12-11</lastmod>
     <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://calmacairohotel.com/rooms/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://calmacairohotel.com/ar/rooms/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://calmacairohotel.com/rooms/"/>
+  </url>
+  <url>
+    <loc>https://calmacairohotel.com/ar/rooms/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://calmacairohotel.com/rooms/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://calmacairohotel.com/ar/rooms/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://calmacairohotel.com/rooms/"/>
   </url>
   <url>
     <loc>https://calmacairohotel.com/offers/</loc>
-    <lastmod>2026-10-25</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-12-11</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://calmacairohotel.com/contact/</loc>
-    <lastmod>2026-10-25</lastmod>
-    <changefreq>monthly</changefreq>
+    <lastmod>2026-12-11</lastmod>
     <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://calmacairohotel.com/contact/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://calmacairohotel.com/ar/contact/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://calmacairohotel.com/contact/"/>
+  </url>
+  <url>
+    <loc>https://calmacairohotel.com/ar/contact/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://calmacairohotel.com/contact/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://calmacairohotel.com/ar/contact/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://calmacairohotel.com/contact/"/>
+  </url>
+  <url>
+    <loc>https://calmacairohotel.com/hotels-downtown-cairo/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://calmacairohotel.com/hotels-downtown-cairo/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://calmacairohotel.com/ar/hotels-downtown-cairo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://calmacairohotel.com/hotels-downtown-cairo/"/>
+  </url>
+  <url>
+    <loc>https://calmacairohotel.com/ar/hotels-downtown-cairo/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://calmacairohotel.com/hotels-downtown-cairo/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://calmacairohotel.com/ar/hotels-downtown-cairo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://calmacairohotel.com/hotels-downtown-cairo/"/>
+  </url>
+  <url>
+    <loc>https://calmacairohotel.com/things-to-do-in-cairo/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://calmacairohotel.com/things-to-do-in-cairo/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://calmacairohotel.com/ar/cairo-tourist-places/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://calmacairohotel.com/things-to-do-in-cairo/"/>
+  </url>
+  <url>
+    <loc>https://calmacairohotel.com/ar/cairo-tourist-places/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://calmacairohotel.com/things-to-do-in-cairo/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://calmacairohotel.com/ar/cairo-tourist-places/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://calmacairohotel.com/things-to-do-in-cairo/"/>
+  </url>
+  <url>
+    <loc>https://calmacairohotel.com/privacy/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://calmacairohotel.com/terms/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.3</priority>
   </url>
 </urlset>

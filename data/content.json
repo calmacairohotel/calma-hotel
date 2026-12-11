@@ -9,7 +9,7 @@
     "email": "",
     "address": "16a 26 July St, Al Fawalah, Abdeen, Cairo",
     "mapQuery": "CALMA Hotel, 16a 26 July St, Abdeen, Cairo",
-    "currency": "EGP",
+    "currency": "USD",
     "directDiscount": 30,
     "directDiscountText": "Book direct & save 30% vs Booking.com",
     "bookingComUrl": "https://www.booking.com/hotel/eg/koko-zbky.html",
@@ -38,7 +38,7 @@
       "view": "Street view — window or balcony",
       "maxGuests": 1,
       "size": "",
-      "price": null,
+      "price": 30,
       "otaPrice": null,
       "breakfast": true,
       "amenities": [
@@ -78,7 +78,7 @@
       "beds": "1 double bed or 2 single beds",
       "maxGuests": 2,
       "size": "",
-      "price": null,
+      "price": 45,
       "otaPrice": null,
       "amenities": [
         "Breakfast included",
@@ -121,7 +121,7 @@
       "beds": "2 beds",
       "maxGuests": 2,
       "size": "",
-      "price": null,
+      "price": 35,
       "otaPrice": null,
       "amenities": [
         "Breakfast included",
@@ -162,7 +162,7 @@
       "beds": "3 single beds",
       "maxGuests": 3,
       "size": "",
-      "price": null,
+      "price": 50,
       "otaPrice": null,
       "amenities": [
         "Breakfast included",
@@ -206,7 +206,7 @@
       "view": "Street view — window or balcony",
       "maxGuests": 3,
       "size": "",
-      "price": null,
+      "price": 70,
       "otaPrice": null,
       "breakfast": true,
       "amenities": [
@@ -246,7 +246,7 @@
       "beds": "4 beds",
       "maxGuests": 4,
       "size": "",
-      "price": null,
+      "price": 60,
       "otaPrice": null,
       "amenities": [
         "Breakfast included",
@@ -290,7 +290,7 @@
       "beds": "1 double bed",
       "maxGuests": 2,
       "size": "",
-      "price": null,
+      "price": 35,
       "otaPrice": null,
       "amenities": [
         "Breakfast included",
