@@ -55,7 +55,6 @@
         "Street view — window or balcony"
       ],
       "images": [
-        "/assets/img/h/single-3.webp",
         "/assets/img/h/single-2.webp",
         "/assets/img/h/single-1.webp",
         "/assets/img/h/room-door.webp",
@@ -99,6 +98,7 @@
       "images": [
         "/assets/img/h/double-4.webp",
         "/assets/img/h/double-1.webp",
+        "/assets/img/h/single-3.webp",
         "/assets/img/h/double-2.webp",
         "/assets/img/h/double-3.webp",
         "/assets/img/h/bath-1.webp"
@@ -186,7 +186,8 @@
         "/assets/img/h/triple-8.webp",
         "/assets/img/h/triple-1.webp",
         "/assets/img/h/triple-2.webp",
-        "/assets/img/h/triple-3.webp",
+        "/assets/img/h/sunroom.webp",
+        "/assets/img/h/balcony-door.webp",
         "/assets/img/h/shower.webp"
       ],
       "visible": true,
@@ -458,7 +459,7 @@
     {
       "src": "/assets/img/h/single-3.webp",
       "cat": "Rooms",
-      "alt": "Single Room with a city view"
+      "alt": "Deluxe Double Room with a window over the city"
     },
     {
       "src": "/assets/img/h/single-2.webp",
@@ -710,5 +711,5 @@
       "text": "No card is needed to book. You pay at the hotel."
     }
   ],
-  "imagesVersion": 1
+  "imagesVersion": 2
 }

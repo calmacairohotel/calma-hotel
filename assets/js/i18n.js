@@ -408,6 +408,7 @@
 "Single Room with a city view": "غرفة فردية بإطلالة على المدينة",
 "Bathroom vanity and mirror": "حوض ومرآة الحمام",
 "Window view over Downtown Cairo": "إطلالة النافذة على وسط القاهرة",
+"Deluxe Double Room with a window over the city": "غرفة دبل ديلوكس بنافذة على المدينة",
 "16a 26 July St, Al Fawalah, Abdeen, Cairo": "16أ شارع 26 يوليو، الفوالة، عابدين، القاهرة",
 "Eng Abdelrahman Mohamed Nada": "Eng Abdelrahman Mohamed Nada"
 };
