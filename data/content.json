@@ -99,7 +99,6 @@
         "/assets/img/h/double-4.webp",
         "/assets/img/h/double-1.webp",
         "/assets/img/h/single-3.webp",
-        "/assets/img/h/double-2.webp",
         "/assets/img/h/double-3.webp",
         "/assets/img/h/bath-1.webp"
       ],
@@ -275,7 +274,6 @@
         "/assets/img/h/family-6.webp",
         "/assets/img/h/family-7.webp",
         "/assets/img/h/family-1.webp",
-        "/assets/img/h/family-2.webp",
         "/assets/img/h/bath-modern.webp"
       ],
       "visible": true,
@@ -317,7 +315,6 @@
       "images": [
         "/assets/img/h/suite-4.webp",
         "/assets/img/h/suite-5.webp",
-        "/assets/img/h/suite-1.webp",
         "/assets/img/h/room-wardrobe.webp",
         "/assets/img/h/bath-modern.webp",
         "/assets/img/h/bath-3.webp"
@@ -711,5 +708,5 @@
       "text": "No card is needed to book. You pay at the hotel."
     }
   ],
-  "imagesVersion": 2
+  "imagesVersion": 3
 }
