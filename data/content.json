@@ -404,6 +404,56 @@
       "alt": "Room door with brass number and wall light"
     },
     {
+      "src": "/assets/img/h/single-2.webp",
+      "cat": "Rooms",
+      "alt": "Single Room with vanity"
+    },
+    {
+      "src": "/assets/img/h/single-1.webp",
+      "cat": "Rooms",
+      "alt": "Single Room with illuminated mirror"
+    },
+    {
+      "src": "/assets/img/h/room-door.webp",
+      "cat": "Rooms",
+      "alt": "Room door with brass number"
+    },
+    {
+      "src": "/assets/img/h/room-wardrobe.webp",
+      "cat": "Rooms",
+      "alt": "Wardrobe and vanity corner"
+    },
+    {
+      "src": "/assets/img/h/double-4.webp",
+      "cat": "Rooms",
+      "alt": "Deluxe Double Room with TV and desk"
+    },
+    {
+      "src": "/assets/img/h/double-1.webp",
+      "cat": "Rooms",
+      "alt": "Deluxe Double Room with city window"
+    },
+    {
+      "src": "/assets/img/h/single-3.webp",
+      "cat": "Rooms",
+      "alt": "Deluxe Double Room with a window over the city"
+    },
+    {
+      "src": "/assets/img/h/double-3.webp",
+      "cat": "Rooms",
+      "alt": "Deluxe Double Room with TV and breakfast table"
+    },
+    {
+      "src": "/assets/img/h/twin-1.webp",
+      "cat": "Rooms",
+      "alt": "Classic Twin Room"
+    },
+    {
+      "src": "/assets/img/h/twin-2.webp",
+      "cat": "Rooms",
+      "alt": "Classic Twin Room with two beds"
+    },
+    {
       "src": "/assets/img/h/triple-6.webp",
       "cat": "Rooms",
       "alt": "Triple Room with three single beds"
@@ -414,9 +464,39 @@
       "alt": "Triple Room with wall sconces"
     },
     {
+      "src": "/assets/img/h/triple-8.webp",
+      "cat": "Rooms",
+      "alt": "Triple Room with welcome basket"
+    },
+    {
+      "src": "/assets/img/h/triple-9.webp",
+      "cat": "Rooms",
+      "alt": "Triple Room with desk and TV"
+    },
+    {
+      "src": "/assets/img/h/triple-1.webp",
+      "cat": "Rooms",
+      "alt": "Triple Room with wooden floor"
+    },
+    {
+      "src": "/assets/img/h/triple-2.webp",
+      "cat": "Rooms",
+      "alt": "Triple Room with three beds"
+    },
+    {
+      "src": "/assets/img/h/triple-4.webp",
+      "cat": "Rooms",
+      "alt": "Triple Room with towel decoration"
+    },
+    {
       "src": "/assets/img/h/luxury-1.webp",
       "cat": "Rooms",
       "alt": "Luxury Triple Room with illuminated mirror"
+    },
+    {
+      "src": "/assets/img/h/luxury-2.webp",
+      "cat": "Rooms",
+      "alt": "Luxury Triple Room with illuminated mirror and TV"
     },
     {
       "src": "/assets/img/h/family-8.webp",
@@ -434,14 +514,24 @@
       "alt": "Family Room with vanity and balcony door"
     },
     {
-      "src": "/assets/img/h/double-4.webp",
+      "src": "/assets/img/h/family-1.webp",
       "cat": "Rooms",
-      "alt": "Deluxe Double Room with TV and desk"
+      "alt": "Family Room with four beds"
     },
     {
-      "src": "/assets/img/h/double-1.webp",
+      "src": "/assets/img/h/family-3.webp",
       "cat": "Rooms",
-      "alt": "Deluxe Double Room with city window"
+      "alt": "Family Room with wardrobe corner"
+    },
+    {
+      "src": "/assets/img/h/family-4.webp",
+      "cat": "Rooms",
+      "alt": "Family Room with long layout and TV"
+    },
+    {
+      "src": "/assets/img/h/family-7.webp",
+      "cat": "Rooms",
+      "alt": "Family Room with vanity and towel art"
     },
     {
       "src": "/assets/img/h/suite-4.webp",
@@ -452,21 +542,6 @@
       "src": "/assets/img/h/suite-5.webp",
       "cat": "Rooms",
       "alt": "Modern Suite with round table"
-    },
-    {
-      "src": "/assets/img/h/single-3.webp",
-      "cat": "Rooms",
-      "alt": "Deluxe Double Room with a window over the city"
-    },
-    {
-      "src": "/assets/img/h/single-2.webp",
-      "cat": "Rooms",
-      "alt": "Single Room with vanity"
-    },
-    {
-      "src": "/assets/img/h/twin-1.webp",
-      "cat": "Rooms",
-      "alt": "Classic Twin Room"
     },
     {
       "src": "/assets/img/h/bath-modern.webp",
@@ -512,126 +587,6 @@
       "src": "/assets/img/h/balcony-door.webp",
       "cat": "Views",
       "alt": "Room opening onto the sunroom"
-    },
-    {
-      "src": "/assets/img/h/double-3.webp",
-      "cat": "Rooms",
-      "alt": "Deluxe Double Room with TV and breakfast table"
-    },
-    {
-      "src": "/assets/img/h/double-5.webp",
-      "cat": "Rooms",
-      "alt": "Deluxe Double Room with dark curtains"
-    },
-    {
-      "src": "/assets/img/h/double-2.webp",
-      "cat": "Rooms",
-      "alt": "Deluxe Double Room with a window over the city"
-    },
-    {
-      "src": "/assets/img/h/single-1.webp",
-      "cat": "Rooms",
-      "alt": "Single Room with illuminated mirror"
-    },
-    {
-      "src": "/assets/img/h/room-door.webp",
-      "cat": "Rooms",
-      "alt": "Room door with brass number"
-    },
-    {
-      "src": "/assets/img/h/room-wardrobe.webp",
-      "cat": "Rooms",
-      "alt": "Wardrobe and vanity corner"
-    },
-    {
-      "src": "/assets/img/h/twin-2.webp",
-      "cat": "Rooms",
-      "alt": "Classic Twin Room with two beds"
-    },
-    {
-      "src": "/assets/img/h/triple-8.webp",
-      "cat": "Rooms",
-      "alt": "Triple Room with welcome basket"
-    },
-    {
-      "src": "/assets/img/h/triple-9.webp",
-      "cat": "Rooms",
-      "alt": "Triple Room with desk and TV"
-    },
-    {
-      "src": "/assets/img/h/triple-1.webp",
-      "cat": "Rooms",
-      "alt": "Triple Room with wooden floor"
-    },
-    {
-      "src": "/assets/img/h/triple-2.webp",
-      "cat": "Rooms",
-      "alt": "Triple Room with three beds"
-    },
-    {
-      "src": "/assets/img/h/triple-3.webp",
-      "cat": "Rooms",
-      "alt": "Triple Room with grey bedspread"
-    },
-    {
-      "src": "/assets/img/h/triple-4.webp",
-      "cat": "Rooms",
-      "alt": "Triple Room with towel decoration"
-    },
-    {
-      "src": "/assets/img/h/triple-5.webp",
-      "cat": "Rooms",
-      "alt": "Triple Room with dark curtains"
-    },
-    {
-      "src": "/assets/img/h/luxury-2.webp",
-      "cat": "Rooms",
-      "alt": "Luxury Triple Room with illuminated mirror and TV"
-    },
-    {
-      "src": "/assets/img/h/family-1.webp",
-      "cat": "Rooms",
-      "alt": "Family Room with four beds"
-    },
-    {
-      "src": "/assets/img/h/family-2.webp",
-      "cat": "Rooms",
-      "alt": "Family Room with wooden floor"
-    },
-    {
-      "src": "/assets/img/h/family-3.webp",
-      "cat": "Rooms",
-      "alt": "Family Room with wardrobe corner"
-    },
-    {
-      "src": "/assets/img/h/family-4.webp",
-      "cat": "Rooms",
-      "alt": "Family Room with long layout and TV"
-    },
-    {
-      "src": "/assets/img/h/family-5.webp",
-      "cat": "Rooms",
-      "alt": "Family Room with sitting area"
-    },
-    {
-      "src": "/assets/img/h/family-7.webp",
-      "cat": "Rooms",
-      "alt": "Family Room with vanity and towel art"
-    },
-    {
-      "src": "/assets/img/h/suite-1.webp",
-      "cat": "Rooms",
-      "alt": "Modern Suite with round table"
-    },
-    {
-      "src": "/assets/img/h/suite-2.webp",
-      "cat": "Rooms",
-      "alt": "Modern Suite with chair and desk"
-    },
-    {
-      "src": "/assets/img/h/suite-3.webp",
-      "cat": "Rooms",
-      "alt": "Modern Suite with warm lighting"
     },
     {
       "src": "/assets/img/h/balcony-door-2.webp",
@@ -833,5 +788,5 @@
       "text": "No card is needed to book. You pay at the hotel."
     }
   ],
-  "imagesVersion": 4
+  "imagesVersion": 5
 }
