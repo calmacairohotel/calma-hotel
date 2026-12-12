@@ -686,7 +686,7 @@ function buildGoldCard(code, data, timestamp) {
     var mn = Math.max(num(r.minNights) || 0, num(plan.minNights) || 0);
     var mx = num(r.maxNights) || num(plan.maxNights) || 0;
     res.minNights = mn; res.minOk = n >= Math.max(1, mn); res.maxNights = mx; res.maxOk = !mx || n <= mx;
-    res.closed = closedFor(r, cin, cout); res.cta = !!(r.cta && r.cta[cin]); res.ctd = !!(r.ctd && r.ctd[cout]);
+    res.closed = closedFor(r, cin, cout); res.cta = false; res.ctd = false; // arrival/departure restrictions were removed
     res.ok = n > 0 && res.minOk && res.maxOk && !res.closed && !res.cta && !res.ctd;
     if (!res.priced) { res.base = res.total = res.grand = null; return res; }
     res.perNight.forEach(function (x) { res.base += x.price; });
