@@ -19,9 +19,9 @@
     "checkoutTime": "12:00 noon",
     "heroImages": [
       "/assets/img/h/lobby-reception.webp",
-      "/assets/img/h/double-1.webp",
-      "/assets/img/h/balcony-view.webp",
-      "/assets/img/h/family-1.webp"
+      "/assets/img/h/suite-4.webp",
+      "/assets/img/h/view-window.webp",
+      "/assets/img/h/family-8.webp"
     ],
     "instagram": "https://www.instagram.com/calma__hotel/",
     "facebook": "https://web.facebook.com/profile.php?id=61592420100358",
@@ -55,6 +55,8 @@
         "Street view — window or balcony"
       ],
       "images": [
+        "/assets/img/h/single-3.webp",
+        "/assets/img/h/single-2.webp",
         "/assets/img/h/single-1.webp",
         "/assets/img/h/room-door.webp",
         "/assets/img/h/bath-2.webp",
@@ -95,10 +97,10 @@
         "Street view — window or balcony"
       ],
       "images": [
+        "/assets/img/h/double-4.webp",
         "/assets/img/h/double-1.webp",
         "/assets/img/h/double-2.webp",
         "/assets/img/h/double-3.webp",
-        "/assets/img/h/double-4.webp",
         "/assets/img/h/bath-1.webp"
       ],
       "visible": true,
@@ -140,6 +142,7 @@
         "/assets/img/h/twin-1.webp",
         "/assets/img/h/twin-2.webp",
         "/assets/img/h/balcony-door-2.webp",
+        "/assets/img/h/bath-3.webp",
         "/assets/img/h/bath-2.webp"
       ],
       "visible": true,
@@ -178,11 +181,12 @@
         "Street view — window or balcony"
       ],
       "images": [
+        "/assets/img/h/triple-6.webp",
+        "/assets/img/h/triple-7.webp",
+        "/assets/img/h/triple-8.webp",
         "/assets/img/h/triple-1.webp",
         "/assets/img/h/triple-2.webp",
         "/assets/img/h/triple-3.webp",
-        "/assets/img/h/triple-4.webp",
-        "/assets/img/h/triple-5.webp",
         "/assets/img/h/shower.webp"
       ],
       "visible": true,
@@ -223,9 +227,11 @@
         "Street view — window or balcony"
       ],
       "images": [
+        "/assets/img/h/luxury-1.webp",
+        "/assets/img/h/luxury-2.webp",
+        "/assets/img/h/triple-9.webp",
         "/assets/img/h/triple-4.webp",
         "/assets/img/h/triple-5.webp",
-        "/assets/img/h/triple-3.webp",
         "/assets/img/h/bath-modern.webp"
       ],
       "visible": true,
@@ -263,11 +269,12 @@
         "Work desk"
       ],
       "images": [
+        "/assets/img/h/family-8.webp",
+        "/assets/img/h/family-9.webp",
+        "/assets/img/h/family-6.webp",
+        "/assets/img/h/family-7.webp",
         "/assets/img/h/family-1.webp",
         "/assets/img/h/family-2.webp",
-        "/assets/img/h/family-3.webp",
-        "/assets/img/h/family-4.webp",
-        "/assets/img/h/family-5.webp",
         "/assets/img/h/bath-modern.webp"
       ],
       "visible": true,
@@ -307,11 +314,12 @@
         "Backlit vanity"
       ],
       "images": [
+        "/assets/img/h/suite-4.webp",
+        "/assets/img/h/suite-5.webp",
         "/assets/img/h/suite-1.webp",
-        "/assets/img/h/suite-2.webp",
-        "/assets/img/h/suite-3.webp",
         "/assets/img/h/room-wardrobe.webp",
-        "/assets/img/h/bath-modern.webp"
+        "/assets/img/h/bath-modern.webp",
+        "/assets/img/h/bath-3.webp"
       ],
       "visible": true,
       "blocked": [],
@@ -333,14 +341,44 @@
       "alt": "Reception desk with the CALMA emblem"
     },
     {
-      "src": "/assets/img/h/entrance.webp",
+      "src": "/assets/img/h/lobby-logo.webp",
       "cat": "Lobby",
-      "alt": "Glass entrance door with the CALMA logo"
+      "alt": "CALMA Hotel gold logo in the lobby"
+    },
+    {
+      "src": "/assets/img/h/lobby-hall-3.webp",
+      "cat": "Lobby",
+      "alt": "Lobby hall with the CALMA sign"
     },
     {
       "src": "/assets/img/h/lobby-hall.webp",
       "cat": "Lobby",
       "alt": "Marble lobby hall"
+    },
+    {
+      "src": "/assets/img/h/lobby-hall-2.webp",
+      "cat": "Lobby",
+      "alt": "Lobby hall with plants and warm lighting"
+    },
+    {
+      "src": "/assets/img/h/entrance.webp",
+      "cat": "Lobby",
+      "alt": "Glass entrance door with the CALMA logo"
+    },
+    {
+      "src": "/assets/img/h/entrance-hall.webp",
+      "cat": "Lobby",
+      "alt": "Entrance hall and staircase"
+    },
+    {
+      "src": "/assets/img/h/stairs-hall.webp",
+      "cat": "Lobby",
+      "alt": "Entrance hall with glass door"
+    },
+    {
+      "src": "/assets/img/h/logo-stairs.webp",
+      "cat": "Lobby",
+      "alt": "CALMA sign at the foot of the stairs"
     },
     {
       "src": "/assets/img/h/staircase.webp",
@@ -358,39 +396,79 @@
       "alt": "Marble corridor"
     },
     {
+      "src": "/assets/img/h/corridor-2.webp",
+      "cat": "Lobby",
+      "alt": "Corridor with framed photographs"
+    },
+    {
+      "src": "/assets/img/h/door-611.webp",
+      "cat": "Lobby",
+      "alt": "Room door with brass number and wall light"
+    },
+    {
+      "src": "/assets/img/h/triple-6.webp",
+      "cat": "Rooms",
+      "alt": "Triple Room with three single beds"
+    },
+    {
+      "src": "/assets/img/h/triple-7.webp",
+      "cat": "Rooms",
+      "alt": "Triple Room with wall sconces"
+    },
+    {
+      "src": "/assets/img/h/luxury-1.webp",
+      "cat": "Rooms",
+      "alt": "Luxury Triple Room with illuminated mirror"
+    },
+    {
+      "src": "/assets/img/h/family-8.webp",
+      "cat": "Rooms",
+      "alt": "Family Room with TV and sitting area"
+    },
+    {
+      "src": "/assets/img/h/family-9.webp",
+      "cat": "Rooms",
+      "alt": "Family Room with four beds"
+    },
+    {
+      "src": "/assets/img/h/family-6.webp",
+      "cat": "Rooms",
+      "alt": "Family Room with vanity and balcony door"
+    },
+    {
+      "src": "/assets/img/h/double-4.webp",
+      "cat": "Rooms",
+      "alt": "Deluxe Double Room with TV and desk"
+    },
+    {
       "src": "/assets/img/h/double-1.webp",
       "cat": "Rooms",
       "alt": "Deluxe Double Room with city window"
     },
     {
-      "src": "/assets/img/h/triple-1.webp",
-      "cat": "Rooms",
-      "alt": "Triple Room"
-    },
-    {
-      "src": "/assets/img/h/family-1.webp",
-      "cat": "Rooms",
-      "alt": "Family Room"
-    },
-    {
-      "src": "/assets/img/h/suite-1.webp",
+      "src": "/assets/img/h/suite-4.webp",
       "cat": "Rooms",
       "alt": "Modern Suite with sitting corner"
+    },
+    {
+      "src": "/assets/img/h/suite-5.webp",
+      "cat": "Rooms",
+      "alt": "Modern Suite with round table"
+    },
+    {
+      "src": "/assets/img/h/single-3.webp",
+      "cat": "Rooms",
+      "alt": "Single Room with a city view"
+    },
+    {
+      "src": "/assets/img/h/single-2.webp",
+      "cat": "Rooms",
+      "alt": "Single Room with vanity"
     },
     {
       "src": "/assets/img/h/twin-1.webp",
       "cat": "Rooms",
       "alt": "Classic Twin Room"
-    },
-    {
-      "src": "/assets/img/h/double-3.webp",
-      "cat": "Rooms",
-      "alt": "Double room with desk and TV"
-    },
-    {
-      "src": "/assets/img/h/single-1.webp",
-      "cat": "Rooms",
-      "alt": "Single Room with vanity"
     },
     {
       "src": "/assets/img/h/bath-modern.webp",
@@ -408,9 +486,19 @@
       "alt": "Bathroom with brass fittings"
     },
     {
+      "src": "/assets/img/h/bath-3.webp",
+      "cat": "Bathrooms",
+      "alt": "Bathroom vanity and mirror"
+    },
+    {
       "src": "/assets/img/h/shower.webp",
       "cat": "Bathrooms",
       "alt": "Rain shower"
+    },
+    {
+      "src": "/assets/img/h/view-window.webp",
+      "cat": "Views",
+      "alt": "Window view over Downtown Cairo"
     },
     {
       "src": "/assets/img/h/balcony-view.webp",
@@ -621,5 +709,6 @@
       "title": "Payment",
       "text": "No card is needed to book. You pay at the hotel."
     }
-  ]
+  ],
+  "imagesVersion": 1
 }
