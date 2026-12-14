@@ -48,7 +48,7 @@ var SHEET_HEADERS = [
 var REQUEST_STATUSES = ['Pending', 'Approved', 'Declined', 'Thinking'];
 var MAX_ROOMS = 9;
 var HOTEL_TZ = 'Africa/Cairo';
-var BACKEND_VERSION = '2026-12-11';
+var BACKEND_VERSION = '2026-12-14';
 var ACTIVE_STATUSES = ['New', 'Confirmed', 'Checked-in', 'Completed'];
 
 /** GET: live website content (public) or a health check. */
@@ -172,10 +172,10 @@ function handleBooking(data) {
     data.currency = units[0].currency || data.currency;
 
     var rowNumber = sheet.getLastRow() + 1;
-    var code = 'CLM-' + Utilities.formatString('%05d', rowNumber - 1);
+    var code = 'CLM-' + Utilities.formatString('%05d', nextBookingNumber(sheet)); // never repeats, even if rows were deleted or moved
     var timestamp = new Date();
     var stamp = Utilities.formatDate(timestamp, HOTEL_TZ, 'yyyy-MM-dd HH:mm'); // booking date & time, Cairo time
-    var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    var headers = sheetHeaders(sheet);
     units.forEach(function (x, k) {
       var cur = x.currency || data.currency || '';
       var first = k === 0;
@@ -220,7 +220,7 @@ function listBookings(limit) {
   var last = sheet.getLastRow();
   if (last < 2) return { status: 'ok', headers: SHEET_HEADERS, rows: [] };
   limit = Math.min(5000, Math.max(1, Number(limit) || 300));
-  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  var headers = sheetHeaders(sheet);
   var first = Math.max(2, last - limit + 1);
   var range = sheet.getRange(first, 1, last - first + 1, headers.length);
   var values = range.getDisplayValues(), raw = range.getValues();
@@ -239,7 +239,7 @@ function updateBooking(row, status) {
   var allowed = ['New', 'Confirmed', 'Checked-in', 'Completed', 'Cancelled', 'No-show'];
   if (allowed.indexOf(status) < 0) return { status: 'error', message: 'bad-status' };
   var sheet = getBookingSheet();
-  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  var headers = sheetHeaders(sheet);
   row = Number(row);
   if (!row || row < 2 || row > sheet.getLastRow()) return { status: 'error', message: 'bad-row' };
   sheet.getRange(row, headers.indexOf('Status') + 1).setValue(status);
@@ -251,7 +251,7 @@ function updateRequest(row, field, status) {
   if (['Pickup Status', 'Trips Status'].indexOf(field) < 0) return { status: 'error', message: 'bad-field' };
   if (REQUEST_STATUSES.indexOf(status) < 0) return { status: 'error', message: 'bad-status' };
   var sheet = getBookingSheet();
-  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  var headers = sheetHeaders(sheet);
   row = Number(row);
   if (!row || row < 2 || row > sheet.getLastRow()) return { status: 'error', message: 'bad-row' };
   sheet.getRange(row, headers.indexOf(field) + 1).setValue(status);
@@ -274,7 +274,7 @@ function hashCode(code) {
 function bookedMap(from, to) {
   var sheet = getBookingSheet(), last = sheet.getLastRow(), map = {};
   if (last < 2) return map;
-  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  var headers = sheetHeaders(sheet);
   var H = function (n) { return headers.indexOf(n); };
   var values = sheet.getRange(2, 1, last - 1, headers.length).getValues();
   var content = readContent() || { rooms: [] };
@@ -421,16 +421,113 @@ function getBookingSheet() {
     sheet.appendRow(SHEET_HEADERS);
   } else {
     // add any new columns (Nights, Total, …) to an existing sheet without touching old rows
-    var have = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0];
+    var have = sheetHeaders(sheet);
     SHEET_HEADERS.forEach(function (h) {
       if (have.indexOf(h) < 0) { sheet.getRange(1, have.length + 1).setValue(h); have.push(h); }
     });
   }
   sheet.getRange(1, 1, 1, sheet.getLastColumn()).setFontWeight('bold');
   sheet.setFrozenRows(1);
-  var tsCol = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].indexOf('Timestamp');
+  var tsCol = sheetHeaders(sheet).indexOf('Timestamp');
   if (tsCol >= 0) sheet.setColumnWidth(tsCol + 1, 140); // keep the booking date readable
   return sheet;
+}
+
+/** Header names of row 1, trimmed (a stray space must not hide a column). */
+function sheetHeaders(sheet) {
+  if (sheet.getLastColumn() < 1) return [];
+  return sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim(); });
+}
+
+/** Highest CLM-number already in the sheet + 1. */
+function nextBookingNumber(sheet) {
+  var c = sheetHeaders(sheet).indexOf('Booking Code'), max = 0;
+  if (c < 0 || sheet.getLastRow() < 2) return 1;
+  sheet.getRange(2, c + 1, sheet.getLastRow() - 1, 1).getValues().forEach(function (v) {
+    var m = /^CLM-(\d+)/.exec(String(v[0]).trim());
+    if (m) max = Math.max(max, Number(m[1]));
+  });
+  return max + 1;
+}
+
+/*************************************************************
+ *  ONE-TIME REPAIR  —  Run ▷ repairBookingsSheet  (from the editor)
+ *  • Saves a full backup copy of the spreadsheet in Google Drive first.
+ *  • Puts every column under its right header, in the standard order.
+ *  • Moves the rows of any extra bookings tab into "Bookings" and
+ *    deletes that extra tab (and any empty tab such as "Sheet1").
+ *  • Gives a CLM code to rows that have none and a new code to repeated ones.
+ *  • Keeps the Gold Card links and the Pickup/Trips dropdowns.
+ *************************************************************/
+function repairBookingsSheet() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var stamp = Utilities.formatDate(new Date(), HOTEL_TZ, 'yyyy-MM-dd HH.mm');
+  DriveApp.getFileById(ss.getId()).makeCopy(ss.getName() + ' — backup before repair ' + stamp);
+
+  var isBookingTab = function (sh) { var h = sheetHeaders(sh); return h.indexOf('Full Name') >= 0 && h.indexOf('Check-in') >= 0; };
+  var main = ss.getSheetByName(SHEET_NAME) || ss.getSheets().filter(isBookingTab)[0];
+  if (!main) { Logger.log('No bookings tab found — nothing to repair.'); return; }
+  if (main.getName() !== SHEET_NAME) main.setName(SHEET_NAME);
+  var tabs = [main].concat(ss.getSheets().filter(function (sh) { return sh.getSheetId() !== main.getSheetId() && isBookingTab(sh); }));
+
+  // 1) read every row of every bookings tab as {header: value}
+  var extra = [], rows = [], seen = {};
+  tabs.forEach(function (sh) {
+    var h = sheetHeaders(sh), n = sh.getLastRow() - 1;
+    h.forEach(function (x) { if (x && SHEET_HEADERS.indexOf(x) < 0 && extra.indexOf(x) < 0) extra.push(x); });
+    if (n < 1) return;
+    var rg = sh.getRange(2, 1, n, h.length);
+    var vals = rg.getValues(), forms = rg.getFormulas(), rich = rg.getRichTextValues();
+    vals.forEach(function (v, i) {
+      if (v.every(function (x) { return x === '' || x === null; })) return; // blank row
+      var o = {};
+      h.forEach(function (name, k) {
+        if (!name) return;
+        var link = rich[i][k] && rich[i][k].getLinkUrl();
+        if (forms[i][k]) o[name] = forms[i][k];
+        else if (link) o[name] = '=HYPERLINK("' + link + '","' + (String(v[k]) || 'Open Gold Card').replace(/"/g, '') + '")';
+        else if (o[name] === undefined || o[name] === '') o[name] = v[k];
+      });
+      var key = ['Full Name', 'Phone', 'Email', 'Check-in', 'Check-out', 'Room Type'].map(function (k) {
+        var x = o[k]; return x instanceof Date ? normDate(x) : String(x == null ? '' : x).trim().toLowerCase();
+      }).join('|');
+      if (seen[key]) return; // the same booking copied in two tabs
+      seen[key] = true;
+      rows.push(o);
+    });
+  });
+
+  // 2) booking codes: keep good ones, fill missing ones, renumber repeated ones
+  var used = {}, max = 0;
+  rows.forEach(function (o) { var m = /^CLM-(\d+)/.exec(String(o['Booking Code'] || '').trim()); if (m) max = Math.max(max, Number(m[1])); });
+  rows.forEach(function (o) {
+    var c = String(o['Booking Code'] || '').trim();
+    if (!/^CLM-\d+/.test(c) || used[c]) c = 'CLM-' + Utilities.formatString('%05d', ++max);
+    used[c] = true;
+    o['Booking Code'] = c;
+  });
+
+  // 3) write everything back in the standard column order
+  var headers = SHEET_HEADERS.concat(extra);
+  var out = rows.map(function (o) { return headers.map(function (h) { return o[h] === undefined || o[h] === null ? '' : o[h]; }); });
+  main.clear();
+  main.getRange(1, 1, main.getMaxRows(), main.getMaxColumns()).clearDataValidations();
+  if (main.getMaxColumns() < headers.length) main.insertColumnsAfter(main.getMaxColumns(), headers.length - main.getMaxColumns());
+  ['Phone', 'Booking Code'].forEach(function (h) { main.getRange(1, headers.indexOf(h) + 1, main.getMaxRows(), 1).setNumberFormat('@'); }); // keep leading zeros
+  main.getRange(1, 1, 1, headers.length).setValues([headers]);
+  if (out.length) {
+    main.getRange(2, 1, out.length, headers.length).setValues(out); // values starting with "=" become formulas (Gold Card links)
+    addStatusDropdowns(main, headers, 2, out.length);
+  }
+
+  // 4) remove the extra bookings tabs and empty tabs
+  ss.getSheets().forEach(function (sh) {
+    if (sh.getSheetId() === main.getSheetId()) return;
+    var isExtra = tabs.some(function (t) { return t.getSheetId() === sh.getSheetId(); });
+    if (isExtra || (sh.getLastRow() === 0 && sh.getLastColumn() === 0)) ss.deleteSheet(sh);
+  });
+  getBookingSheet(); // bold header, frozen row, column width
+  Logger.log('Done: ' + out.length + ' bookings in "' + SHEET_NAME + '". Backup saved in Drive.');
 }
 
 function getGoldCardFolder() {
