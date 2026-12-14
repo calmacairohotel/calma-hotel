@@ -35,6 +35,10 @@ var CONTENT_FILE  = 'calma-website-content.json';
 var HOTEL_NAME    = 'CALMA Hotel';
 var HOTEL_PHONE   = '+20 12 7373 6667';
 var VOUCHER_PCT   = '15%';
+var SITE_URL      = 'https://calmacairohotel.com';
+// The public /exec URL of this web app (same as CALMA_BOOKING_ENDPOINT in assets/js/admin.js).
+// If you ever make a NEW deployment, put its URL in Script Properties as WEB_APP_URL.
+var WEB_APP_URL   = 'https://script.google.com/macros/s/AKfycbxmlRjv22igH_Oz0hV7kgKoxSJ_M7qXyo2CoejE8O90dYGQZy3NS86aFQ7UJsDgWlee/exec';
 // ------------------------------------------------------
 
 // Column order of the "Bookings" sheet (the owner's order). The last few
@@ -66,6 +70,7 @@ function doGet(e) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) return jsonOutput({ status: 'error', message: 'bad-dates' });
     return jsonOutput({ status: 'ok', booked: bookedMap(from, to) });
   }
+  if (action === 'card') return bookingCardPage(String(e.parameter.code || ''), String(e.parameter.sig || ''));
   if (action === 'version') return jsonOutput({ status: 'ok', version: BACKEND_VERSION });
   return ContentService.createTextOutput('CALMA Hotel website service is running (version ' + BACKEND_VERSION + ').');
 }
@@ -233,6 +238,7 @@ function listBookings(limit) {
   var rows = values.map(function (v, i) {
     var o = { _row: first + i };
     headers.forEach(function (h, k) { o[h] = v[k]; });
+    if (/^CLM-\d+/.test(String(o['Booking Code']))) o._card = cardUrl(o['Booking Code']);
     if (ci >= 0) o['Check-in'] = normDate(raw[i][ci]);
     if (co >= 0) o['Check-out'] = normDate(raw[i][co]);
     return o;
@@ -489,7 +495,7 @@ function repairBookingsSheet() {
       h.forEach(function (name, k) {
         if (!name) return;
         var link = rich[i][k] && rich[i][k].getLinkUrl();
-        if (name === 'Phone' || name === 'Email') { if (!o[name]) o[name] = v[k]; return; } // links are rebuilt below
+        if (name === 'Phone' || name === 'Email' || name === 'Booking Code') { if (!o[name]) o[name] = v[k]; return; } // links are rebuilt below
         if (forms[i][k]) o[name] = forms[i][k];
         else if (link) o[name] = '=HYPERLINK("' + link + '","' + (String(v[k]) || 'Open Gold Card').replace(/"/g, '') + '")';
         else if (o[name] === undefined || o[name] === '') o[name] = v[k];
@@ -526,7 +532,7 @@ function repairBookingsSheet() {
   main.clear();
   main.getRange(1, 1, main.getMaxRows(), main.getMaxColumns()).clearDataValidations();
   if (main.getMaxColumns() < headers.length) main.insertColumnsAfter(main.getMaxColumns(), headers.length - main.getMaxColumns());
-  main.getRange(1, headers.indexOf('Booking Code') + 1, main.getMaxRows(), 1).setNumberFormat('@');
+  main.getRange(1, 1, main.getMaxRows(), main.getMaxColumns()).setNumberFormat('General');
   main.getRange(1, 1, 1, headers.length).setValues([headers]);
   if (out.length) {
     main.getRange(2, 1, out.length, headers.length).setValues(out); // values starting with "=" become formulas (Gold Card links)
@@ -545,10 +551,11 @@ function repairBookingsSheet() {
   Logger.log('Done: ' + out.length + ' bookings in "' + SHEET_NAME + '". Backup saved in Drive.');
 }
 
-/** Phone → WhatsApp link, Email → e-mail link (the text stays the same). */
+/** Booking Code → booking card, Phone → WhatsApp, Email → e-mail (the text stays the same). */
 function applyContactLinks(sh, headers, firstRow, count) {
   var q = function (t) { return String(t).replace(/"/g, '""'); };
-  [['Phone', function (t) { var n = waNumber(t); return n ? 'https://wa.me/' + n : ''; }],
+  [['Booking Code', function (t) { return /^CLM-\d+/.test(t) ? cardUrl(t) : ''; }],
+   ['Phone', function (t) { var n = waNumber(t); return n ? 'https://wa.me/' + n : ''; }],
    ['Email', function (t) { return /^[^\s@"]+@[^\s@"]+\.[^\s@"]{2,}$/.test(t) ? 'mailto:' + t : ''; }]].forEach(function (x) {
     var c = headers.indexOf(x[0]);
     if (c < 0 || count < 1) return;
@@ -621,6 +628,190 @@ function styleBookingsSheet(sh, headers, n) {
     sh.getRange(1, d + 1, 1, cols - d).shiftColumnGroupDepth(1);
     sh.getColumnGroup(d + 1, 1).collapse();
   }
+}
+
+// ---------------------- BOOKING CARD (Booking.com-style page) ----------------------
+// Every booking code in the sheet (and in /admin/) links to a page like
+//   <web app>/exec?action=card&code=CLM-00026&sig=…
+// The sig is a secret signature, so nobody can open other bookings by changing the code.
+
+function webAppUrl() {
+  return PropertiesService.getScriptProperties().getProperty('WEB_APP_URL') || WEB_APP_URL;
+}
+function cardSecret() {
+  var p = PropertiesService.getScriptProperties();
+  var s = p.getProperty('CARD_SECRET');
+  if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); p.setProperty('CARD_SECRET', s); }
+  return s;
+}
+function rootCode(code) { var m = /^(CLM-\d+)/.exec(String(code).trim()); return m ? m[1] : ''; }
+function cardSig(code) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature('card|' + rootCode(code), cardSecret())).slice(0, 22);
+}
+function cardUrl(code) {
+  var c = rootCode(code);
+  return c ? webAppUrl() + '?action=card&code=' + encodeURIComponent(c) + '&sig=' + cardSig(c) : '';
+}
+
+function bookingCardPage(code, sig) {
+  var c = rootCode(code);
+  var page = function (body, title) {
+    return HtmlService.createHtmlOutput(body).setTitle(title || HOTEL_NAME)
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  };
+  if (!c || !safeEqual(sig, cardSig(c))) return page(cardShell('<div class="box"><h2>Link not valid</h2><p>Open the booking from the sheet or the admin panel.</p></div>'));
+  var sheet = getBookingSheet(), last = sheet.getLastRow();
+  if (last < 2) return page(cardShell('<div class="box"><h2>Booking not found</h2></div>'));
+  var headers = sheetHeaders(sheet);
+  var rg = sheet.getRange(2, 1, last - 1, headers.length), vals = rg.getValues(), disp = rg.getDisplayValues(), rich = rg.getRichTextValues();
+  var gc = headers.indexOf('Gold Card'), units = [];
+  vals.forEach(function (v, i) {
+    var o = {};
+    headers.forEach(function (h, k) { o[h] = v[k]; o['~' + h] = disp[i][k]; });
+    if (rootCode(o['~Booking Code']) !== c) return;
+    if (gc >= 0) {
+      var f = sheet.getRange(i + 2, gc + 1).getFormula(), m = /HYPERLINK\("([^"]+)"/i.exec(f || '');
+      o._gold = m ? m[1] : (rich[i][gc] && rich[i][gc].getLinkUrl()) || '';
+    }
+    units.push(o);
+  });
+  if (!units.length) return page(cardShell('<div class="box"><h2>Booking not found</h2><p>' + esc(c) + '</p></div>'));
+  return page(cardShell(renderBookingCard(c, units, readContent() || {})), c + ' · ' + units[0]['~Full Name']);
+}
+
+function esc(t) {
+  return String(t == null ? '' : t).replace(/[&<>"']/g, function (x) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[x]; });
+}
+function numOf(v) { var n = parseFloat(String(v == null ? '' : v).replace(/[^\d.\-]/g, '')); return isNaN(n) ? null : n; }
+function fmtDay(iso, pattern) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '—';
+  var a = iso.split('-');
+  return Utilities.formatDate(new Date(Date.UTC(+a[0], +a[1] - 1, +a[2], 12)), 'UTC', pattern || 'EEE d MMM yyyy');
+}
+
+function renderBookingCard(code, units, C) {
+  var g = units[0], cur = ((C.settings && C.settings.currency) || (/^([A-Z]{3})\s/.exec(g['~Total']) || [])[1] || '').trim();
+  var money = function (n) { return n == null ? '—' : (cur ? cur + ' ' : '') + (Math.round(n * 100) / 100).toLocaleString('en-US'); };
+  var cin = normDate(g['Check-in']), cout = normDate(g['Check-out']);
+  var nights = Number(g['Nights']) || (cin && cout ? CalmaPricing.nights(cin, cout) : 0);
+  var adults = 0, children = 0, guests = 0, total = 0, priced = true;
+  units.forEach(function (u) {
+    adults += Number(u['Adults']) || 0; children += Number(u['Children']) || 0; guests += Number(u['Guests']) || 0;
+    var t = numOf(u['Total']); if (t == null) priced = false; else total += t;
+  });
+  var people = adults ? adults + ' adult' + (adults > 1 ? 's' : '') + (children ? ', ' + children + ' child' + (children > 1 ? 'ren' : '') : '') : (guests ? guests + ' guest' + (guests > 1 ? 's' : '') : '—');
+  var phone = String(g['~Phone']).replace(/^'/, ''), wa = waNumber(phone), email = String(g['~Email']).trim();
+  var chip = function (t, kind) { return t ? '<span class="chip ' + (kind || '') + ' s-' + esc(String(t).toLowerCase().replace(/[^a-z]/g, '')) + '">' + esc(t) + '</span>' : ''; };
+  var field = function (label, value, cls) { return value === '' || value == null ? '' : '<div class="f ' + (cls || '') + '"><label>' + esc(label) + '</label><div>' + value + '</div></div>'; };
+  var received = g['Timestamp'] instanceof Date ? Utilities.formatDate(g['Timestamp'], HOTEL_TZ, 'EEE d MMM yyyy, HH:mm') : esc(g['~Timestamp']);
+
+  var html = '<div class="top"><div><span class="brand">' + esc(HOTEL_NAME) + '</span><span class="code">' + esc(code) + '</span></div>' + chip(g['Status'] || 'New') + '</div>';
+
+  // ---- guest / reservation summary ----
+  html += '<div class="box sum"><div class="left">' +
+    field('Check-in', '<b class="big">' + esc(fmtDay(cin)) + '</b>') +
+    field('Check-out', '<b class="big">' + esc(fmtDay(cout)) + '</b>') +
+    field('Length of stay', nights ? nights + ' night' + (nights > 1 ? 's' : '') : '—') +
+    field('Total guests', esc(people)) +
+    field('Total units', String(units.length)) +
+    field('Total price', '<b class="big">' + (priced && total ? esc(money(total)) : 'On request') + '</b>') +
+    '</div><div class="right">' +
+    '<label>Guest name:</label><h1>' + esc(g['Full Name']) + '</h1>' +
+    (email ? '<a class="lnk" href="mailto:' + esc(email) + '">' + esc(email) + '</a>' : '') +
+    (phone ? '<div class="lnk ph">📞 <a href="tel:+' + esc(wa || phone) + '">' + esc(phone) + '</a></div>' : '') +
+    '<div class="btns">' +
+      (wa ? '<a class="btn wa" target="_blank" href="https://wa.me/' + wa + '?text=' + encodeURIComponent('Hello ' + (g['Full Name'] || '') + ', this is ' + HOTEL_NAME + ' about your booking ' + code + '.') + '">WhatsApp</a>' : '') +
+      (email ? '<a class="btn" href="mailto:' + esc(email) + '?subject=' + encodeURIComponent(HOTEL_NAME + ' — booking ' + code) + '">Email</a>' : '') +
+      (g._gold ? '<a class="btn gold" target="_blank" href="' + esc(g._gold) + '">Gold Card</a>' : '') +
+    '</div><div class="grid">' +
+      field('Channel', esc(g['Source'] || 'Website')) +
+      field('Booking number', esc(code)) +
+      field('Received', received) +
+      field('Arrival time', esc(g['Arrival'])) +
+      field('Rate plan', esc(units.map(function (u) { return u['Rate Plan']; }).filter(function (x, k, a) { return x && a.indexOf(x) === k; }).join(' + '))) +
+      field('Promo code', esc(g['Promo Code'])) +
+      field('Airport pickup', g['Pickup'] ? esc(g['Pickup']) + ' ' + chip(g['Pickup Status'], 'sm') : '') +
+      field('Trips', g['Trips'] ? esc(g['Trips']) + ' ' + chip(g['Trips Status'], 'sm') : '') +
+    '</div>' +
+    (g['Message'] ? '<div class="note"><label>Important information about this guest</label><p>' + esc(g['Message']) + '</p></div>' : '') +
+    '</div></div>';
+
+  // ---- one block per room ----
+  units.forEach(function (u) {
+    var room = (C.rooms || []).filter(function (r) { return r.id === u['Room ID']; })[0] ||
+               (C.rooms || []).filter(function (r) { return r.name === u['Room Type']; })[0] || {};
+    var img = (room.images || [])[0] || '';
+    if (img && img.charAt(0) === '/') img = SITE_URL + img;
+    var base = numOf(u['Price Before Discount']), disc = numOf(u['Discount']) || 0, tax = numOf(u['Taxes']) || 0, tot = numOf(u['Total']);
+    // night-by-night prices: today's price list if it still matches what was booked, otherwise the average
+    var nightsRows = [], perNight = null;
+    try {
+      if (room.id && cin && cout) {
+        var plan = (CalmaPricing.plans(C, room) || []).filter(function (p) { return p.name === u['Rate Plan']; })[0];
+        var q = CalmaPricing.quote(C, room, plan ? plan.id : '', cin, cout, {});
+        if (q.priced && base != null && Math.abs(q.base - base) < 1) perNight = q.perNight;
+      }
+    } catch (e) {}
+    if (!perNight && base != null && nights) {
+      perNight = [];
+      for (var d = cin, k = 0; k < nights; d = CalmaPricing.add(d, 1), k++) perNight.push({ date: d, price: Math.round(base / nights * 100) / 100 });
+    }
+    var rateText = esc([u['Rate Plan'] || 'Standard rate', u['Promotion']].filter(String).join(', '));
+    (perNight || []).forEach(function (x) {
+      nightsRows.push('<tr><td>' + esc(fmtDay(x.date, 'd') + ' – ' + fmtDay(CalmaPricing.add(x.date, 1), 'd MMMM')) + '</td><td>' + rateText + '</td><td class="r">' + esc(money(x.price)) + '</td></tr>');
+    });
+    var taxLabel = ((C.settings && C.settings.taxes) || []).filter(function (t) { return t && !t.included; })
+      .map(function (t) { return (t.name || 'Tax') + (t.pct ? ' ' + t.pct + '%' : ''); }).join(' + ') || 'Taxes';
+    var occ = (Number(u['Adults']) || Number(u['Guests']) || 0);
+    var occText = u['Adults'] ? occ + ' adult' + (occ > 1 ? 's' : '') + (+u['Children'] ? ', ' + u['Children'] + ' child' + (+u['Children'] > 1 ? 'ren' : '') : '') : (occ ? occ + ' guest' + (occ > 1 ? 's' : '') : '—');
+
+    html += '<div class="box room"><div class="rh"><h2>' + esc(u['Room Type'] || room.name || 'Room') + '</h2><b class="big">' + (tot != null ? esc(money(tot)) : 'On request') + '</b></div>' +
+      '<div class="meta"><span>→ ' + esc(fmtDay(cin)) + '</span><span>↦ ' + esc(fmtDay(cout)) + '</span>' + (room.breakfast ? '<span>☕ Breakfast</span>' : '') +
+      (u['Rate Plan'] ? '<span>🏷 ' + esc(u['Rate Plan']) + '</span>' : '') + '</div>' +
+      (u['Promotion'] ? '<div class="info">ⓘ Promotion applied: <b>' + esc(u['Promotion']) + '</b>' + (u['Promo Code'] ? ' (code ' + esc(u['Promo Code']) + ')' : '') + '</div>' : '') +
+      '<div class="rb"><div class="left">' +
+        field('Guest name', esc(g['Full Name'])) +
+        field('Booked occupancy', esc(occText)) +
+        field('Max occupancy', room.maxGuests ? room.maxGuests + ' guest' + (room.maxGuests > 1 ? 's' : '') : '') +
+        field('Meal options', room.breakfast ? 'Breakfast (included in rate)' : 'Room only') +
+        field('Beds', esc(room.beds || '')) +
+        (img ? '<div class="f"><label>Room photo</label><img src="' + esc(img) + '" alt=""></div>' : '') +
+      '</div><div class="right"><table><thead><tr><th>Date</th><th>Rate</th><th class="r">Price per night</th></tr></thead><tbody>' +
+        (nightsRows.join('') || '<tr><td colspan="3" class="muted">Price on request</td></tr>') +
+        (base != null ? '<tr class="sub"><td colspan="2">Subtotal</td><td class="r">' + esc(money(base)) + '</td></tr>' : '') +
+        (disc ? '<tr><td>Discount</td><td>' + esc(u['Promotion'] || '') + '</td><td class="r neg">− ' + esc(money(disc)) + '</td></tr>' : '') +
+        (tax ? '<tr><td>Tax</td><td>' + esc(taxLabel) + '</td><td class="r">' + esc(money(tax)) + '</td></tr>' : '') +
+        '<tr class="tot"><td colspan="2">Total room price</td><td class="r">' + (tot != null ? esc(money(tot)) : '—') + '</td></tr>' +
+      '</tbody></table></div></div></div>';
+  });
+  return html;
+}
+
+function cardShell(body) {
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>' +
+    '*{box-sizing:border-box}body{margin:0;background:#f2f2f2;font:15px/1.45 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1a1a1a}' +
+    '.wrap{max-width:860px;margin:0 auto;padding:16px}' +
+    '.top{display:flex;justify-content:space-between;align-items:center;background:#003580;color:#fff;border-radius:8px;padding:12px 16px;margin-bottom:14px}' +
+    '.brand{font-weight:700;letter-spacing:.5px;margin-right:12px}.code{opacity:.85;font-family:monospace;font-size:15px}' +
+    '.box{background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:22px;margin-bottom:14px}' +
+    '.sum,.rb{display:grid;grid-template-columns:220px 1fr;gap:28px}' +
+    '.f{margin-bottom:14px}label{display:block;color:#595959;font-size:13px;margin-bottom:2px}.big{font-size:19px}' +
+    'h1{font-size:22px;font-style:italic;margin:0 0 10px}h2{font-size:18px;margin:0}' +
+    '.lnk{display:block;color:#0071c2;font-style:italic;margin:4px 0;text-decoration:none}.lnk a{color:#0071c2;text-decoration:none}' +
+    '.btns{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px}.btn{border:1px solid #0071c2;color:#0071c2;border-radius:6px;padding:7px 14px;text-decoration:none;font-weight:600;font-size:14px}' +
+    '.btn.wa{background:#25d366;border-color:#25d366;color:#fff}.btn.gold{background:#c9a227;border-color:#c9a227;color:#fff}' +
+    '.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}' +
+    '.note{border-top:1px solid #eee;padding-top:12px;margin-top:4px}.note p{margin:4px 0 0;white-space:pre-wrap}' +
+    '.rh{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.meta{display:flex;flex-wrap:wrap;gap:18px;margin:10px 0;color:#333}' +
+    '.info{font-weight:600;margin:6px 0 14px;font-size:14px}.room .rb{border-top:1px solid #e0e0e0;padding-top:18px}' +
+    'img{width:100%;max-width:220px;border-radius:4px;display:block}' +
+    'table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;padding:8px 6px;border-bottom:1px solid #ddd}td{padding:10px 6px;border-bottom:1px solid #eee;vertical-align:top}' +
+    '.r{text-align:right;white-space:nowrap}.sub td{font-weight:700}.tot td{font-weight:700;background:#f5f5f5}.neg{color:#137333}.muted{color:#777}' +
+    '.chip{display:inline-block;border-radius:4px;padding:3px 10px;font-weight:700;font-size:13px;background:#e8f0fe;color:#1a56c4}.chip.sm{font-size:11px;padding:1px 7px}' +
+    '.s-confirmed,.s-approved{background:#e6f4ea;color:#137333}.s-checkedin{background:#d2f1ef;color:#00695c}.s-completed,.s-thinking{background:#eee;color:#555}' +
+    '.s-cancelled,.s-declined{background:#fce8e6;color:#c5221f}.s-noshow{background:#fef3e0;color:#b45309}.s-pending{background:#fef7e0;color:#a36a00}' +
+    '@media(max-width:640px){.sum,.rb,.grid{grid-template-columns:1fr;gap:4px}.box{padding:16px}}' +
+    '</style></head><body><div class="wrap">' + body + '</div></body></html>';
 }
 
 function getGoldCardFolder() {
