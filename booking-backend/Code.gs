@@ -37,17 +37,18 @@ var HOTEL_PHONE   = '+20 12 7373 6667';
 var VOUCHER_PCT   = '15%';
 // ------------------------------------------------------
 
-// Column order of the "Bookings" sheet: what matters first, the final price
-// before its breakdown, and the technical details last (grouped & folded).
+// Column order of the "Bookings" sheet (the owner's order). The last few
+// technical columns are folded into a group — click "+" above them to open.
 var SHEET_HEADERS = [
-  'Booking Code', 'Status', 'Full Name', 'Phone', 'Check-in', 'Check-out', 'Nights',
-  'Room Type', 'Guests', 'Total', 'Arrival', 'Pickup', 'Pickup Status', 'Trips', 'Trips Status',
-  'Message', 'Email', 'Gold Card', 'Timestamp', 'Source',
-  // ▼ details (folded — click "+" above the columns to open)
-  'Price Before Discount', 'Discount', 'Promotion', 'Promo Code', 'Taxes', 'Rate Plan',
-  'Adults', 'Children', 'Room ID'
+  'Timestamp', 'Booking Code', 'Full Name', 'Phone', 'Email',
+  'Room Type', 'Guests', 'Check-in', 'Check-out', 'Nights', 'Arrival',
+  'Total', 'Price Before Discount', 'Discount', 'Promotion', 'Promo Code', 'Taxes', 'Rate Plan',
+  'Message', 'Gold Card', 'Trips', 'Trips Status', 'Pickup', 'Pickup Status', 'Status',
+  // ▼ folded
+  'Source', 'Adults', 'Children', 'Room ID'
 ];
-var DETAIL_FROM = 'Price Before Discount'; // first folded column
+var DETAIL_FROM = 'Source'; // first folded column
+var BOOKING_STATUSES = ['New', 'Confirmed', 'Checked-in', 'Completed', 'Cancelled', 'No-show'];
 var REQUEST_STATUSES = ['Pending', 'Approved', 'Declined', 'Thinking'];
 var MAX_ROOMS = 9;
 var HOTEL_TZ = 'Africa/Cairo';
@@ -196,6 +197,7 @@ function handleBooking(data) {
       sheet.appendRow(headers.map(function (h) { return row.hasOwnProperty(h) ? row[h] : ''; }));
     });
     addStatusDropdowns(sheet, headers, rowNumber, units.length);
+    try { applyContactLinks(sheet, headers, rowNumber, units.length); } catch (linkErr) { Logger.log(linkErr); }
 
     var result = buildGoldCard(code, data, timestamp);
     var goldCardCell = sheet.getRange(rowNumber, headers.indexOf('Gold Card') + 1);
@@ -239,8 +241,7 @@ function listBookings(limit) {
 }
 
 function updateBooking(row, status) {
-  var allowed = ['New', 'Confirmed', 'Checked-in', 'Completed', 'Cancelled', 'No-show'];
-  if (allowed.indexOf(status) < 0) return { status: 'error', message: 'bad-status' };
+  if (BOOKING_STATUSES.indexOf(status) < 0) return { status: 'error', message: 'bad-status' };
   var sheet = getBookingSheet();
   var headers = sheetHeaders(sheet);
   row = Number(row);
@@ -488,6 +489,7 @@ function repairBookingsSheet() {
       h.forEach(function (name, k) {
         if (!name) return;
         var link = rich[i][k] && rich[i][k].getLinkUrl();
+        if (name === 'Phone' || name === 'Email') { if (!o[name]) o[name] = v[k]; return; } // links are rebuilt below
         if (forms[i][k]) o[name] = forms[i][k];
         else if (link) o[name] = '=HYPERLINK("' + link + '","' + (String(v[k]) || 'Open Gold Card').replace(/"/g, '') + '")';
         else if (o[name] === undefined || o[name] === '') o[name] = v[k];
@@ -524,11 +526,12 @@ function repairBookingsSheet() {
   main.clear();
   main.getRange(1, 1, main.getMaxRows(), main.getMaxColumns()).clearDataValidations();
   if (main.getMaxColumns() < headers.length) main.insertColumnsAfter(main.getMaxColumns(), headers.length - main.getMaxColumns());
-  ['Phone', 'Booking Code'].forEach(function (h) { main.getRange(1, headers.indexOf(h) + 1, main.getMaxRows(), 1).setNumberFormat('@'); }); // keep leading zeros
+  main.getRange(1, headers.indexOf('Booking Code') + 1, main.getMaxRows(), 1).setNumberFormat('@');
   main.getRange(1, 1, 1, headers.length).setValues([headers]);
   if (out.length) {
     main.getRange(2, 1, out.length, headers.length).setValues(out); // values starting with "=" become formulas (Gold Card links)
     addStatusDropdowns(main, headers, 2, out.length);
+    applyContactLinks(main, headers, 2, out.length);
   }
 
   // 4) remove the extra bookings tabs and empty tabs
@@ -542,26 +545,80 @@ function repairBookingsSheet() {
   Logger.log('Done: ' + out.length + ' bookings in "' + SHEET_NAME + '". Backup saved in Drive.');
 }
 
-/** Clean look: coloured header, sensible widths, price details folded away. */
+/** Phone → WhatsApp link, Email → e-mail link (the text stays the same). */
+function applyContactLinks(sh, headers, firstRow, count) {
+  var q = function (t) { return String(t).replace(/"/g, '""'); };
+  [['Phone', function (t) { var n = waNumber(t); return n ? 'https://wa.me/' + n : ''; }],
+   ['Email', function (t) { return /^[^\s@"]+@[^\s@"]+\.[^\s@"]{2,}$/.test(t) ? 'mailto:' + t : ''; }]].forEach(function (x) {
+    var c = headers.indexOf(x[0]);
+    if (c < 0 || count < 1) return;
+    var rg = sh.getRange(firstRow, c + 1, count, 1), vals = rg.getDisplayValues();
+    vals.forEach(function (v, i) {
+      var text = String(v[0]).replace(/^'/, '').trim(), url = text && x[1](text);
+      if (url) sh.getRange(firstRow + i, c + 1).setFormula('=HYPERLINK("' + q(url) + '","' + q(text) + '")');
+    });
+  });
+}
+
+/** Any written phone (Arabic digits, 010…, 0020…, +20…) → international digits for WhatsApp. */
+function waNumber(t) {
+  var d = String(t).replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 1632); })
+                   .replace(/[۰-۹]/g, function (c) { return String(c.charCodeAt(0) - 1776); }).replace(/\D/g, '');
+  if (/^00/.test(d)) d = d.slice(2);
+  if (/^0\d{10}$/.test(d)) d = '20' + d.slice(1);      // 010xxxxxxxx  (Egypt mobile)
+  else if (/^1\d{9}$/.test(d)) d = '20' + d;           // 10xxxxxxxx   (Egypt mobile without 0)
+  return d.length >= 8 ? d : '';
+}
+
+/** Booking-style look: coloured header, status colours, stripes, widths, technical columns folded. */
 function styleBookingsSheet(sh, headers, n) {
-  var head = sh.getRange(1, 1, 1, headers.length);
-  head.setBackground('#1f3a4d').setFontColor('#ffffff').setFontWeight('bold').setVerticalAlignment('middle').setWrap(true);
-  sh.setRowHeight(1, 36);
+  var cols = headers.length, rows = sh.getMaxRows();
+  var col = function (h) { var c = headers.indexOf(h); return c < 0 ? null : sh.getRange(2, c + 1, rows - 1, 1); };
+  sh.getRange(1, 1, 1, cols).setBackground('#003580').setFontColor('#ffffff').setFontWeight('bold')
+    .setVerticalAlignment('middle').setHorizontalAlignment('center').setWrap(true);
+  sh.setRowHeight(1, 40);
   sh.setFrozenRows(1);
-  sh.setFrozenColumns(3); // code, status and name stay visible while scrolling
-  var W = { 'Booking Code': 105, 'Status': 95, 'Full Name': 170, 'Phone': 125, 'Check-in': 95, 'Check-out': 95, 'Nights': 55,
-    'Room Type': 150, 'Guests': 55, 'Total': 110, 'Arrival': 130, 'Pickup': 150, 'Pickup Status': 100, 'Trips': 150,
-    'Trips Status': 100, 'Message': 260, 'Email': 200, 'Gold Card': 115, 'Timestamp': 140, 'Source': 140 };
-  headers.forEach(function (h, k) { sh.setColumnWidth(k + 1, W[h] || 110); });
-  var t = headers.indexOf('Total');
-  if (t >= 0) sh.getRange(1, t + 1, sh.getMaxRows(), 1).setFontWeight('bold').setBackground('#fff4d6');
-  if (n) sh.getRange(2, 1, n, headers.length).setVerticalAlignment('top');
-  // fold the price breakdown + technical columns into one collapsible group
+  sh.setFrozenColumns(3); // time, code and name stay visible while scrolling
+  var W = { 'Timestamp': 135, 'Booking Code': 105, 'Full Name': 170, 'Phone': 135, 'Email': 210, 'Room Type': 160,
+    'Guests': 60, 'Check-in': 95, 'Check-out': 95, 'Nights': 60, 'Arrival': 130, 'Total': 115, 'Price Before Discount': 110,
+    'Discount': 85, 'Promotion': 130, 'Promo Code': 95, 'Taxes': 80, 'Rate Plan': 120, 'Message': 260, 'Gold Card': 125,
+    'Trips': 170, 'Trips Status': 100, 'Pickup': 170, 'Pickup Status': 100, 'Status': 105 };
+  headers.forEach(function (h, k) { sh.setColumnWidth(k + 1, W[h] || 100); });
+
+  // body: zebra stripes, tidy alignment
+  sh.getBandings().forEach(function (b) { b.remove(); });
+  sh.getRange(1, 1, rows, cols).applyRowBanding(SpreadsheetApp.BandingTheme.BLUE, true, false)
+    .setHeaderRowColor('#003580').setFirstRowColor('#ffffff').setSecondRowColor('#f2f6fc');
+  sh.getRange(2, 1, rows - 1, cols).setVerticalAlignment('middle');
+  if (n) sh.setRowHeights(2, n, 34);
+  ['Message', 'Trips', 'Pickup'].forEach(function (h) { var r = col(h); if (r) r.setWrap(true); });
+  ['Booking Code', 'Guests', 'Nights', 'Check-in', 'Check-out', 'Status', 'Trips Status', 'Pickup Status', 'Gold Card']
+    .forEach(function (h) { var r = col(h); if (r) r.setHorizontalAlignment('center'); });
+  ['Booking Code', 'Full Name'].forEach(function (h) { var r = col(h); if (r) r.setFontWeight('bold'); });
+  var tot = col('Total'); if (tot) tot.setFontWeight('bold').setFontColor('#0a6b2f').setBackground('#fff4d6');
+
+  // status dropdown + colour "chips"
+  var st = col('Status');
+  if (st) st.setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(BOOKING_STATUSES, true).setAllowInvalid(true).build());
+  var chip = function (range, text, bg, fg) {
+    return SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(text).setBackground(bg).setFontColor(fg).setBold(true).setRanges([range]).build();
+  };
+  var rules = [];
+  if (st) [['New', '#e8f0fe', '#1a56c4'], ['Confirmed', '#e6f4ea', '#137333'], ['Checked-in', '#d2f1ef', '#00695c'],
+           ['Completed', '#eeeeee', '#555555'], ['Cancelled', '#fce8e6', '#c5221f'], ['No-show', '#fef3e0', '#b45309']]
+    .forEach(function (x) { rules.push(chip(st, x[0], x[1], x[2])); });
+  ['Trips Status', 'Pickup Status'].forEach(function (h) {
+    var r = col(h); if (!r) return;
+    [['Pending', '#fef7e0', '#a36a00'], ['Approved', '#e6f4ea', '#137333'], ['Declined', '#fce8e6', '#c5221f'], ['Thinking', '#eeeeee', '#555555']]
+      .forEach(function (x) { rules.push(chip(r, x[0], x[1], x[2])); });
+  });
+  sh.setConditionalFormatRules(rules);
+
+  // fold the technical columns into one collapsible group
   var d = headers.indexOf(DETAIL_FROM);
   if (d >= 0) {
-    try { sh.getRange(1, d + 1, 1, headers.length - d).shiftColumnGroupDepth(-5); } catch (e) {}
-    var g = sh.getRange(1, d + 1, 1, headers.length - d);
-    g.shiftColumnGroupDepth(1);
+    try { sh.getRange(1, d + 1, 1, cols - d).shiftColumnGroupDepth(-5); } catch (e) {}
+    sh.getRange(1, d + 1, 1, cols - d).shiftColumnGroupDepth(1);
     sh.getColumnGroup(d + 1, 1).collapse();
   }
 }
