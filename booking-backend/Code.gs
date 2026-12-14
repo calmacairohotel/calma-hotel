@@ -37,14 +37,17 @@ var HOTEL_PHONE   = '+20 12 7373 6667';
 var VOUCHER_PCT   = '15%';
 // ------------------------------------------------------
 
+// Column order of the "Bookings" sheet: what matters first, the final price
+// before its breakdown, and the technical details last (grouped & folded).
 var SHEET_HEADERS = [
-  'Timestamp', 'Booking Code', 'Full Name', 'Phone', 'Email',
-  'Check-in', 'Check-out', 'Room Type', 'Guests', 'Message',
-  'Source', 'Status', 'Gold Card',
-  'Nights', 'Adults', 'Children', 'Total', 'Arrival', 'Room ID',
-  'Rate Plan', 'Promotion', 'Promo Code', 'Price Before Discount', 'Discount', 'Taxes',
-  'Pickup', 'Pickup Status', 'Trips', 'Trips Status'
+  'Booking Code', 'Status', 'Full Name', 'Phone', 'Check-in', 'Check-out', 'Nights',
+  'Room Type', 'Guests', 'Total', 'Arrival', 'Pickup', 'Pickup Status', 'Trips', 'Trips Status',
+  'Message', 'Email', 'Gold Card', 'Timestamp', 'Source',
+  // ▼ details (folded — click "+" above the columns to open)
+  'Price Before Discount', 'Discount', 'Promotion', 'Promo Code', 'Taxes', 'Rate Plan',
+  'Adults', 'Children', 'Room ID'
 ];
+var DETAIL_FROM = 'Price Before Discount'; // first folded column
 var REQUEST_STATUSES = ['Pending', 'Approved', 'Declined', 'Thinking'];
 var MAX_ROOMS = 9;
 var HOTEL_TZ = 'Africa/Cairo';
@@ -453,7 +456,8 @@ function nextBookingNumber(sheet) {
 /*************************************************************
  *  ONE-TIME REPAIR  —  Run ▷ repairBookingsSheet  (from the editor)
  *  • Saves a full backup copy of the spreadsheet in Google Drive first.
- *  • Puts every column under its right header, in the standard order.
+ *  • Puts every column under its right header, in the standard order
+ *    (important data + final price first, price details folded at the end).
  *  • Moves the rows of any extra bookings tab into "Bookings" and
  *    deletes that extra tab (and any empty tab such as "Sheet1").
  *  • Gives a CLM code to rows that have none and a new code to repeated ones.
@@ -505,6 +509,13 @@ function repairBookingsSheet() {
     if (!/^CLM-\d+/.test(c) || used[c]) c = 'CLM-' + Utilities.formatString('%05d', ++max);
     used[c] = true;
     o['Booking Code'] = c;
+    if (!o['Nights'] && o['Check-in'] && o['Check-out']) { // fill nights from the dates
+      var ci = normDate(o['Check-in']), co = normDate(o['Check-out']);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(ci) && /^\d{4}-\d{2}-\d{2}$/.test(co)) {
+        var nn = Math.round((Date.parse(co) - Date.parse(ci)) / 864e5);
+        if (nn > 0) o['Nights'] = nn;
+      }
+    }
   });
 
   // 3) write everything back in the standard column order
@@ -527,7 +538,32 @@ function repairBookingsSheet() {
     if (isExtra || (sh.getLastRow() === 0 && sh.getLastColumn() === 0)) ss.deleteSheet(sh);
   });
   getBookingSheet(); // bold header, frozen row, column width
+  styleBookingsSheet(main, headers, out.length);
   Logger.log('Done: ' + out.length + ' bookings in "' + SHEET_NAME + '". Backup saved in Drive.');
+}
+
+/** Clean look: coloured header, sensible widths, price details folded away. */
+function styleBookingsSheet(sh, headers, n) {
+  var head = sh.getRange(1, 1, 1, headers.length);
+  head.setBackground('#1f3a4d').setFontColor('#ffffff').setFontWeight('bold').setVerticalAlignment('middle').setWrap(true);
+  sh.setRowHeight(1, 36);
+  sh.setFrozenRows(1);
+  sh.setFrozenColumns(3); // code, status and name stay visible while scrolling
+  var W = { 'Booking Code': 105, 'Status': 95, 'Full Name': 170, 'Phone': 125, 'Check-in': 95, 'Check-out': 95, 'Nights': 55,
+    'Room Type': 150, 'Guests': 55, 'Total': 110, 'Arrival': 130, 'Pickup': 150, 'Pickup Status': 100, 'Trips': 150,
+    'Trips Status': 100, 'Message': 260, 'Email': 200, 'Gold Card': 115, 'Timestamp': 140, 'Source': 140 };
+  headers.forEach(function (h, k) { sh.setColumnWidth(k + 1, W[h] || 110); });
+  var t = headers.indexOf('Total');
+  if (t >= 0) sh.getRange(1, t + 1, sh.getMaxRows(), 1).setFontWeight('bold').setBackground('#fff4d6');
+  if (n) sh.getRange(2, 1, n, headers.length).setVerticalAlignment('top');
+  // fold the price breakdown + technical columns into one collapsible group
+  var d = headers.indexOf(DETAIL_FROM);
+  if (d >= 0) {
+    try { sh.getRange(1, d + 1, 1, headers.length - d).shiftColumnGroupDepth(-5); } catch (e) {}
+    var g = sh.getRange(1, d + 1, 1, headers.length - d);
+    g.shiftColumnGroupDepth(1);
+    sh.getColumnGroup(d + 1, 1).collapse();
+  }
 }
 
 function getGoldCardFolder() {
