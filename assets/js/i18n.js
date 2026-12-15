@@ -6,6 +6,13 @@
   var AR = document.documentElement.lang === 'ar';
   var DICT = {
 "Skip to content": "تخطي إلى المحتوى",
+"Book direct": "احجز مباشرة",
+"— no card needed, pay at the hotel": "— بدون بطاقة، والدفع في الفندق",
+"Book direct — no card needed, pay at the hotel.": "احجز مباشرة — بدون بطاقة، والدفع في الفندق.",
+"Deal with the hotel team directly — no middleman.": "تعامل مع فريق الفندق مباشرة — بدون وسيط.",
+"Pay at the hotel": "الدفع في الفندق",
+"No card needed": "بدون بطاقة",
+"Pay at hotel": "الدفع في الفندق",
 "Book direct & save 30% vs Booking.com": "احجز مباشرة ووفّر 30% مقارنة بـ Booking.com",
 "— best price guaranteed on this website": "— أفضل سعر مضمون على هذا الموقع",
 "SO CALM · MORE LOVE": "هدوء أكثر · حب أكثر",
@@ -458,6 +465,8 @@
     [/^Check-out until (.+)$/, function (m) { return 'تسجيل المغادرة حتى ' + tm(m[1]); }],
     [/^From (.+)$/, function (m) { return 'ابتداءً من ' + tm(tr(m[1])); }],
     [/^Until (.+)$/, function (m) { return 'حتى ' + tm(tr(m[1])); }],
+    [/^Book direct & save up to (\d+)% vs Booking\.com\.?$/, function (m) { return 'احجز مباشرة ووفّر حتى ' + m[1] + '% مقارنة بـ Booking.com'; }],
+    [/^Save up to (\d+)% vs our Booking\.com prices\.$/, function (m) { return 'وفّر حتى ' + m[1] + '% مقارنة بأسعارنا على Booking.com.'; }],
     [/^Save (\d+)% booking direct$/, function (m) { return 'وفّر ' + m[1] + '% عند الحجز المباشر'; }],
     [/^Up to (\d+) guests?$/, function (m) { return 'حتى ' + guests(m[1]); }],
     [/^Show all (\d+) photos$/, function (m) { return 'عرض كل الصور (' + m[1] + ')'; }],

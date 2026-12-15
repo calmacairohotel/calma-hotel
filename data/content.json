@@ -11,8 +11,8 @@
     "mapQuery": "CALMA Hotel, 16a 26 July St, Abdeen, Cairo",
     "mapUrl": "https://share.google/fXK1XirRKwZFOctKE",
     "currency": "USD",
-    "directDiscount": 30,
-    "directDiscountText": "Book direct & save 30% vs Booking.com",
+    "directDiscount": null,
+    "directDiscountText": "",
     "bookingComUrl": "https://www.booking.com/hotel/eg/koko-zbky.html",
     "announcement": "",
     "checkinTime": "12:00 noon",
@@ -708,12 +708,7 @@
       "visible": true
     }
   ],
-  "reviews": [
-    {
-      "text": "The kind of stay that resets you before you've even unpacked — quiet, warm, and genuinely well looked after.",
-      "author": "A recent guest"
-    }
-  ],
+  "reviews": [],
   "faq": [
     {
       "q": "How do I book?",
