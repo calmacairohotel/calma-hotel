@@ -55,8 +55,14 @@ var DETAIL_FROM = 'Source'; // first folded column
 var BOOKING_STATUSES = ['New', 'Confirmed', 'Checked-in', 'Completed', 'Cancelled', 'No-show'];
 var REQUEST_STATUSES = ['Pending', 'Approved', 'Declined', 'Thinking'];
 var MAX_ROOMS = 9;
+var MAX_NIGHTS = 60;
+// anti-spam: each booking makes a PDF and sends an e-mail, so cap them
+var LIMIT_PER_GUEST_HOUR = 3;   // same phone or e-mail
+var LIMIT_ALL_HOUR = 20;        // whole website
+var LIMIT_ALL_DAY = 60;
+var MAIL_RESERVE = 10;          // keep this many of Google's daily e-mails for other uses
 var HOTEL_TZ = 'Africa/Cairo';
-var BACKEND_VERSION = '2026-12-14';
+var BACKEND_VERSION = '2026-12-15';
 var ACTIVE_STATUSES = ['New', 'Confirmed', 'Checked-in', 'Completed'];
 
 /** GET: live website content (public) or a health check. */
@@ -139,11 +145,14 @@ function sanitizeBooking(data) {
 }
 
 function handleBooking(data) {
-  var bad = sanitizeBooking(data);
+  var bad = sanitizeBooking(data) || validateStay(data);
   if (bad) return { status: 'error', message: bad };
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
+    var spam = spamCheck(data);
+    if (spam.error) return { status: 'error', message: spam.error };
+    if (spam.repeat) return { status: 'ok', code: spam.repeat, goldCard: null, repeat: true }; // double click / resend
     var sheet = getBookingSheet();
     // one entry per room; older clients send a single room in the top-level fields
     var req = (data.rooms && data.rooms.length) ? data.rooms.slice(0, MAX_ROOMS) : [{
@@ -156,10 +165,11 @@ function handleBooking(data) {
         roomId: req[u].roomId || '', planId: req[u].planId || '', room: req[u].room || data.room || '',
         adults: Number(req[u].adults) || 0, children: Number(req[u].children) || 0,
         checkin: data.checkin, checkout: data.checkout, promoCode: data.promoCode,
-        total: req[u].total, base: req[u].base, discount: req[u].discount, planName: req[u].planName || data.planName || '',
-        currency: data.currency
+        total: '', base: '', discount: '', taxes: '', planName: '', // prices are ALWAYS worked out here, never taken from the browser
+        currency: ''
       };
-      if (req.length === 1) { unit.adults = Number(data.adults) || unit.adults; unit.children = Number(data.children) || unit.children; unit.total = data.total; unit.base = data.base; unit.discount = data.discount; }
+      if (req.length === 1) { unit.adults = Number(data.adults) || unit.adults; unit.children = Number(data.children) || unit.children; }
+      if (!unit.roomId) return { status: 'error', message: 'missing-room' };
       var checked = checkAndPrice(unit, pending);
       if (checked.error) return { status: 'error', message: checked.error };
       units.push(unit);
@@ -209,11 +219,51 @@ function handleBooking(data) {
     if (result.url) goldCardCell.setFormula('=HYPERLINK("' + result.url + '","Open Gold Card")');
     else goldCardCell.setValue('Failed: ' + result.error);
 
-    try { notifyOwner(data, code, result.url, timestamp); } catch (mailErr) { Logger.log(mailErr); }
+    spamCount(data, code);
+    try {
+      if (MailApp.getRemainingDailyQuota() > MAIL_RESERVE) notifyOwner(data, code, result.url, timestamp);
+      else Logger.log('E-mail skipped for ' + code + ': daily e-mail quota almost used up.');
+    } catch (mailErr) { Logger.log(mailErr); }
     return { status: 'ok', code: code, goldCard: result.url || null };
   } finally {
     lock.releaseLock();
   }
+}
+
+/** A booking must have real dates (and a room — checked per room). */
+function validateStay(data) {
+  var re = /^\d{4}-\d{2}-\d{2}$/;
+  if (!re.test(String(data.checkin || '')) || !re.test(String(data.checkout || ''))) return 'missing-dates';
+  var n = CalmaPricing.nights(data.checkin, data.checkout);
+  if (!(n >= 1 && n <= MAX_NIGHTS)) return 'bad-dates';
+  if (data.checkin < CalmaPricing.add(cairoToday(), -1)) return 'bad-dates'; // no stays in the past
+  data.nights = n; // never trust the browser's count
+  var list = (data.rooms && data.rooms.length) ? data.rooms : [{ roomId: data.roomId }];
+  if (list.length > MAX_ROOMS || list.some(function (x) { return !x || !x.roomId; })) return 'missing-room';
+  return '';
+}
+
+/** Anti-spam limits (counted per hour / day with the script cache). Runs inside the booking lock. */
+function spamKeys(data) {
+  var h = Utilities.formatDate(new Date(), HOTEL_TZ, 'yyyyMMddHH'), d = h.slice(0, 8);
+  var who = [String(data.phone || '').replace(/\D/g, ''), String(data.email || '').toLowerCase()].filter(String);
+  var sig = hashCode([who.join('|'), data.checkin, data.checkout, (data.rooms || []).map(function (x) { return x && x.roomId; }).join(',') || data.roomId].join('#')).slice(0, 24);
+  return { hour: 'bk_h_' + h, day: 'bk_d_' + d, who: who.map(function (w) { return 'bk_g_' + h + '_' + hashCode(w).slice(0, 16); }), same: 'bk_same_' + sig };
+}
+function spamCheck(data) {
+  var c = CacheService.getScriptCache(), k = spamKeys(data);
+  var same = c.get(k.same);
+  if (same) return { repeat: same };
+  if (Number(c.get(k.hour) || 0) >= LIMIT_ALL_HOUR || Number(c.get(k.day) || 0) >= LIMIT_ALL_DAY) return { error: 'busy' };
+  if (k.who.some(function (w) { return Number(c.get(w) || 0) >= LIMIT_PER_GUEST_HOUR; })) return { error: 'too-many' };
+  return {};
+}
+function spamCount(data, code) {
+  var c = CacheService.getScriptCache(), k = spamKeys(data);
+  var up = function (key, ttl) { c.put(key, String(Number(c.get(key) || 0) + 1), ttl); };
+  up(k.hour, 3600); up(k.day, 86400);
+  k.who.forEach(function (w) { up(w, 3600); });
+  c.put(k.same, code, 1800); // the same booking again within 30 min → same code, no new row or e-mail
 }
 
 /** Approve / Decline / Thinking dropdowns for pickup and trip requests. */
@@ -310,9 +360,10 @@ function bookedMap(from, to) {
  */
 function checkAndPrice(data, pending) {
   var content = readContent();
-  if (!content || !data.roomId || !data.checkin || !data.checkout) return {};
-  var room = (content.rooms || []).filter(function (r) { return r.id === data.roomId; })[0];
-  if (!room) return {};
+  if (!content) return { error: 'unavailable' };
+  if (!data.roomId || !data.checkin || !data.checkout) return { error: 'missing-room' };
+  var room = (content.rooms || []).filter(function (r) { return r.id === data.roomId && r.visible !== false; })[0];
+  if (!room) return { error: 'not-available' };
   var q = CalmaPricing.quote(content, room, data.planId, data.checkin, data.checkout, {
     today: cairoToday(), adults: data.adults, children: data.children,
     codeHash: data.promoCode ? hashCode(data.promoCode) : ''
@@ -329,7 +380,7 @@ function checkAndPrice(data, pending) {
   data.room = room.name;
   data.planName = q.plan.name;
   data.promo = q.promo ? q.promo.name + ' (-' + q.promo.pct + '%)' : '';
-  if (q.priced) { data.total = q.grand; data.base = q.base; data.discount = q.discount; data.taxes = q.taxes; }
+  if (q.priced) { data.total = q.grand; data.base = q.base; data.discount = q.discount; data.taxes = q.taxes; } // server price only
   else { data.total = ''; data.base = ''; data.discount = ''; data.taxes = ''; }
   data.currency = (content.settings && content.settings.currency) || data.currency;
   return {};
