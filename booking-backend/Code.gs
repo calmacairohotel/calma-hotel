@@ -389,6 +389,8 @@ function listBookings(limit) {
     if (ci >= 0) o['Check-in'] = normDate(raw[i][ci]);
     if (co >= 0) o['Check-out'] = normDate(raw[i][co]);
     return o;
+  }).filter(function (o) { // a booking cleared by hand leaves a row with only the folded columns filled — hide it
+    return String(o['Booking Code'] || o['Full Name'] || o['Phone'] || '').trim();
   }).reverse();
   return { status: 'ok', headers: headers, rows: rows };
 }
