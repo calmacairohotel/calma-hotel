@@ -54,15 +54,29 @@ var SHEET_HEADERS = [
 var DETAIL_FROM = 'Source'; // first folded column
 var BOOKING_STATUSES = ['New', 'Confirmed', 'Checked-in', 'Completed', 'Cancelled', 'No-show'];
 var REQUEST_STATUSES = ['Pending', 'Approved', 'Declined', 'Thinking'];
-var MAX_ROOMS = 9;
-var MAX_NIGHTS = 60;
+var MAX_ROOMS = 5;               // rooms in one booking
+var MAX_NIGHTS = 30;              // nights in one booking
+var MAX_ROOM_NIGHTS = 40;         // rooms × nights in one booking
+var MAX_LEAD_DAYS = 500;          // how far ahead a stay may start
+var MAX_GUESTS_PER_ROOM = 8;      // hard ceiling if a room has no maxGuests
+var LIMIT_ROOM_NIGHTS_HOUR = 80;  // room-nights the whole website may take per hour
+var LIMIT_ROOM_NIGHTS_DAY = 200;  //   … and per day
+var LIMIT_ACTIVE_PER_PHONE = 2;   // unconfirmed ("New") bookings one phone number may hold at once
+var MIN_FORM_MS = 3000;           // a human needs a few seconds to fill the form
+// An unconfirmed ("New") booking holds its room for this many hours only. After that it stops
+// blocking availability until you set it to "Confirmed" — so fake bookings can't sell the hotel out.
+// Change it in Script Properties: NEW_HOLD_HOURS (0 = hold forever, the old behaviour).
+var NEW_HOLD_HOURS = 24;
+var MAX_CONTENT_BYTES = 900000;
+var CONTENT_BACKUPS = 30;         // previous versions of the website content kept in Drive
+var LIMIT_UPLOADS_HOUR = 80;
 // anti-spam: each booking makes a PDF and sends an e-mail, so cap them
 var LIMIT_PER_GUEST_HOUR = 3;   // same phone or e-mail
 var LIMIT_ALL_HOUR = 20;        // whole website
 var LIMIT_ALL_DAY = 60;
 var MAIL_RESERVE = 10;          // keep this many of Google's daily e-mails for other uses
 var HOTEL_TZ = 'Africa/Cairo';
-var BACKEND_VERSION = '2026-12-15';
+var BACKEND_VERSION = '2026-12-18-sec';
 var ACTIVE_STATUSES = ['New', 'Confirmed', 'Checked-in', 'Completed'];
 
 /** GET: live website content (public) or a health check. */
@@ -73,7 +87,7 @@ function doGet(e) {
   }
   if (action === 'avail') {
     var from = String(e.parameter.from || ''), to = String(e.parameter.to || '');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) return jsonOutput({ status: 'error', message: 'bad-dates' });
+    if (!isRealDate(from) || !isRealDate(to) || to <= from || CalmaPricing.nights(from, to) > 120) return jsonOutput({ status: 'error', message: 'bad-dates' });
     return jsonOutput({ status: 'ok', booked: bookedMap(from, to) });
   }
   if (action === 'card') return bookingCardPage(String(e.parameter.code || ''), String(e.parameter.sig || ''));
@@ -87,34 +101,50 @@ function doPost(e) {
   var action = data.action || 'book';
   try {
     if (action === 'book') return jsonOutput(handleBooking(data));
-    if (action === 'login') {
-      var cache = CacheService.getScriptCache();
-      if (Number(cache.get('loginFails') || 0) >= 5) return jsonOutput({ status: 'error', message: 'too-many-attempts' });
-      var pw = getAdminPassword();
-      if (!pw) return jsonOutput({ status: 'error', message: 'not-configured' });
-      if (!safeEqual(String(data.password || ''), pw)) {
-        cache.put('loginFails', String(Number(cache.get('loginFails') || 0) + 1), 900); // 5 wrong tries → locked 15 min
-        Utilities.sleep(1000);
-        return jsonOutput({ status: 'error', message: 'wrong-password' });
-      }
-      cache.remove('loginFails');
-      return jsonOutput({ status: 'ok', token: makeToken() });
-    }
-    if (!checkToken(data.token)) return jsonOutput({ status: 'error', message: 'not-authorised' });
+    if (action === 'login') return jsonOutput(handleLogin(data));
+    if (typeof action !== 'string' || !checkToken(data.token)) return jsonOutput({ status: 'error', message: 'not-authorised' });
     if (action === 'saveContent') return jsonOutput(saveContent(data.content));
     if (action === 'uploadImage') return jsonOutput(uploadImage(data));
     if (action === 'listBookings') return jsonOutput(listBookings(data.limit));
     if (action === 'updateBooking') return jsonOutput(updateBooking(data.row, data.status));
     if (action === 'updateRequest') return jsonOutput(updateRequest(data.row, data.field, data.status));
-    if (action === 'changePassword') {
-      if (!data.newPassword || String(data.newPassword).length < 10) return jsonOutput({ status: 'error', message: 'too-short' });
-      PropertiesService.getScriptProperties().setProperty('ADMIN_PASSWORD', String(data.newPassword));
-      return jsonOutput({ status: 'ok' });
-    }
+    if (action === 'changePassword') return jsonOutput(changePassword(data));
     return jsonOutput({ status: 'error', message: 'unknown-action' });
   } catch (err) {
-    return jsonOutput({ status: 'error', message: String(err) });
+    Logger.log('doPost ' + action + ' failed: ' + (err && err.stack || err)); // details stay in the log, not in the answer
+    return jsonOutput({ status: 'error', message: 'server-error' });
   }
+}
+
+/** Login with a lockout. Apps Script can't see the visitor's IP, so the lock is shared:
+ *  5 wrong passwords → 15 minutes locked; it keeps growing while the attack goes on. */
+function handleLogin(data) {
+  var pw = getAdminPassword();
+  if (!pw) return { status: 'error', message: 'not-configured' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var cache = CacheService.getScriptCache();
+    var fails = Number(cache.get('loginFails') || 0);
+    if (fails >= 5) return { status: 'error', message: 'too-many-attempts' };
+    if (!safeEqual(String(data.password || ''), pw)) {
+      cache.put('loginFails', String(fails + 1), 900);
+      Utilities.sleep(1200);
+      return { status: 'error', message: 'wrong-password' };
+    }
+    cache.remove('loginFails');
+    return { status: 'ok', token: makeToken() };
+  } finally { lock.releaseLock(); }
+}
+
+/** A stolen session must not be enough to take the panel over: the current password is required. */
+function changePassword(data) {
+  var cur = getAdminPassword(), np = String(data.newPassword || '');
+  if (!cur || !safeEqual(String(data.currentPassword || ''), cur)) { Utilities.sleep(1200); return { status: 'error', message: 'wrong-password' }; }
+  if (np.length < 12 || np.length > 200) return { status: 'error', message: 'too-short' };
+  if (np === cur) return { status: 'error', message: 'same-password' };
+  PropertiesService.getScriptProperties().setProperty('ADMIN_PASSWORD', np); // also logs every other session out
+  return { status: 'ok' };
 }
 
 // ---------------------- bookings ----------------------
@@ -135,8 +165,10 @@ function sanitizeBooking(data) {
   var email = String(data.email || '').trim();
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return 'bad-email';
   var phone = String(data.phone || '').trim();
-  if (phone && !/^[0-9+()\-\s.]{6,25}$/.test(phone)) return 'bad-phone';
-  if (!String(data.name || '').trim()) return 'missing-name';
+  // a phone is required: every booking is confirmed on WhatsApp / by phone
+  if (!/^[0-9+()\-\s.]{6,25}$/.test(phone) || phone.replace(/\D/g, '').length < 8) return 'bad-phone';
+  var name = String(data.name || '').trim();
+  if (name.length < 2 || /https?:|www\.|<|>/i.test(name)) return 'missing-name';
   data.name = clean(data.name, 100); data.phone = clean(phone, 25); data.email = clean(email, 120);
   data.message = clean(data.message, 1000); data.arrival = clean(data.arrival, 100);
   data.pickup = clean(data.pickup, 200); data.trips = clean(data.trips, 300);
@@ -145,15 +177,22 @@ function sanitizeBooking(data) {
 }
 
 function handleBooking(data) {
+  // bots: the hidden "website" field is invisible to people; a real guest needs a few seconds on the form.
+  // They get a normal-looking answer so they don't learn what was checked — nothing is saved or sent.
+  if (String(data.website || '').trim() || (data.ft != null && Number(data.ft) < MIN_FORM_MS)) {
+    Logger.log('Bot booking ignored');
+    return { status: 'ok', code: 'CLM-' + Utilities.formatString('%05d', 10000 + Math.floor(Math.random() * 89999)), goldCard: null };
+  }
   var bad = sanitizeBooking(data) || validateStay(data);
   if (bad) return { status: 'error', message: bad };
   var lock = LockService.getScriptLock();
-  lock.waitLock(30000);
+  if (!lock.tryLock(30000)) return { status: 'error', message: 'busy' };
   try {
     var spam = spamCheck(data);
     if (spam.error) return { status: 'error', message: spam.error };
     if (spam.repeat) return { status: 'ok', code: spam.repeat, goldCard: null, repeat: true }; // double click / resend
     var sheet = getBookingSheet();
+    if (activeForPhone(sheet, data.phone) >= LIMIT_ACTIVE_PER_PHONE) return { status: 'error', message: 'too-many' };
     // one entry per room; older clients send a single room in the top-level fields
     var req = (data.rooms && data.rooms.length) ? data.rooms.slice(0, MAX_ROOMS) : [{
       roomId: data.roomId, planId: data.planId, adults: data.adults, children: data.children
@@ -162,7 +201,7 @@ function handleBooking(data) {
     var units = [];
     for (var u = 0; u < req.length; u++) {
       var unit = {
-        roomId: req[u].roomId || '', planId: req[u].planId || '', room: req[u].room || data.room || '',
+        roomId: String(req[u].roomId || ''), planId: String(req[u].planId || ''), room: '',
         adults: Number(req[u].adults) || 0, children: Number(req[u].children) || 0,
         checkin: data.checkin, checkout: data.checkout, promoCode: data.promoCode,
         total: '', base: '', discount: '', taxes: '', planName: '', // prices are ALWAYS worked out here, never taken from the browser
@@ -232,15 +271,68 @@ function handleBooking(data) {
 
 /** A booking must have real dates (and a room — checked per room). */
 function validateStay(data) {
-  var re = /^\d{4}-\d{2}-\d{2}$/;
-  if (!re.test(String(data.checkin || '')) || !re.test(String(data.checkout || ''))) return 'missing-dates';
+  data.checkin = String(data.checkin || ''); data.checkout = String(data.checkout || '');
+  if (!isRealDate(data.checkin) || !isRealDate(data.checkout)) return 'missing-dates';
   var n = CalmaPricing.nights(data.checkin, data.checkout);
   if (!(n >= 1 && n <= MAX_NIGHTS)) return 'bad-dates';
-  if (data.checkin < CalmaPricing.add(cairoToday(), -1)) return 'bad-dates'; // no stays in the past
+  var today = cairoToday();
+  if (data.checkin < CalmaPricing.add(today, -1)) return 'bad-dates'; // no stays in the past
+  if (data.checkin > CalmaPricing.add(today, MAX_LEAD_DAYS)) return 'bad-dates'; // nor years ahead
   data.nights = n; // never trust the browser's count
+  if (data.rooms != null && !Array.isArray(data.rooms)) return 'missing-room';
   var list = (data.rooms && data.rooms.length) ? data.rooms : [{ roomId: data.roomId }];
-  if (list.length > MAX_ROOMS || list.some(function (x) { return !x || !x.roomId; })) return 'missing-room';
+  if (list.length > MAX_ROOMS || list.some(function (x) { return !x || typeof x !== 'object' || !x.roomId; })) return 'missing-room';
+  if (list.length * n > MAX_ROOM_NIGHTS) return 'too-many';
   return '';
+}
+/** 'YYYY-MM-DD' that is a real calendar day (not 2026-13-45). */
+function isRealDate(s) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(s)) && CalmaPricing.iso(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10))) === s;
+}
+/** Whole number guests, inside the room's limits — negative or huge numbers would change the price. */
+function checkGuests(room, adults, children) {
+  var max = Math.min(MAX_GUESTS_PER_ROOM, Number(room.maxGuests) || MAX_GUESTS_PER_ROOM);
+  if (!(adults % 1 === 0 && children % 1 === 0)) return false;
+  return adults >= 1 && children >= 0 && adults + children <= max;
+}
+/** Unconfirmed bookings from this phone number that still hold a room. */
+function activeForPhone(sheet, phone) {
+  var digits = String(phone || '').replace(/\D/g, '').slice(-9), last = sheet.getLastRow();
+  if (digits.length < 8 || last < 2) return 0;
+  var headers = sheetHeaders(sheet), H = function (n) { return headers.indexOf(n); };
+  if (H('Phone') < 0 || H('Status') < 0) return 0;
+  var start = Math.max(2, last - 499), n = 0, seen = {};
+  sheet.getRange(start, 1, last - start + 1, headers.length).getValues().forEach(function (v) {
+    if (String(v[H('Status')]) !== 'New' || !holdsRoom(v, H)) return;
+    if (String(v[H('Phone')]).replace(/\D/g, '').slice(-9) !== digits) return;
+    var code = rootCode(v[H('Booking Code')]); // a booking with 3 rooms counts once
+    if (code && seen[code]) return;
+    seen[code] = true; n++;
+  });
+  return n;
+}
+function holdHours() {
+  var v = PropertiesService.getScriptProperties().getProperty('NEW_HOLD_HOURS');
+  return v != null && v !== '' && !isNaN(v) ? Number(v) : NEW_HOLD_HOURS;
+}
+/** Booking time of a sheet row in ms ('yyyy-MM-dd HH:mm' Cairo time, or a Date). null = unknown. */
+function rowTime(v) {
+  if (v instanceof Date) return v.getTime();
+  var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(v || '').trim());
+  if (!m) return null;
+  var utc = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+  var off = Utilities.formatDate(new Date(utc), HOTEL_TZ, 'Z'); // e.g. +0200 / +0300
+  return utc - (off.charAt(0) === '-' ? -1 : 1) * (Number(off.slice(1, 3)) * 60 + Number(off.slice(3, 5))) * 60000;
+}
+/** Does this row block its room? Confirmed stays always do; "New" ones only for NEW_HOLD_HOURS. */
+function holdsRoom(v, H) {
+  var st = String(v[H('Status')]);
+  if (ACTIVE_STATUSES.indexOf(st) < 0) return false;
+  if (st !== 'New') return true;
+  var hrs = holdHours();
+  if (!(hrs > 0)) return true;
+  var t = rowTime(v[H('Timestamp')]);
+  return t == null || Date.now() - t < hrs * 3600000;
 }
 
 /** Anti-spam limits (counted per hour / day with the script cache). Runs inside the booking lock. */
@@ -248,13 +340,16 @@ function spamKeys(data) {
   var h = Utilities.formatDate(new Date(), HOTEL_TZ, 'yyyyMMddHH'), d = h.slice(0, 8);
   var who = [String(data.phone || '').replace(/\D/g, ''), String(data.email || '').toLowerCase()].filter(String);
   var sig = hashCode([who.join('|'), data.checkin, data.checkout, (data.rooms || []).map(function (x) { return x && x.roomId; }).join(',') || data.roomId].join('#')).slice(0, 24);
-  return { hour: 'bk_h_' + h, day: 'bk_d_' + d, who: who.map(function (w) { return 'bk_g_' + h + '_' + hashCode(w).slice(0, 16); }), same: 'bk_same_' + sig };
+  var rn = (Array.isArray(data.rooms) && data.rooms.length ? data.rooms.length : 1) * (Number(data.nights) || 1);
+  return { hour: 'bk_h_' + h, day: 'bk_d_' + d, rnHour: 'bk_rnh_' + h, rnDay: 'bk_rnd_' + d, rn: rn,
+           who: who.map(function (w) { return 'bk_g_' + h + '_' + hashCode(w).slice(0, 16); }), same: 'bk_same_' + sig };
 }
 function spamCheck(data) {
   var c = CacheService.getScriptCache(), k = spamKeys(data);
   var same = c.get(k.same);
   if (same) return { repeat: same };
   if (Number(c.get(k.hour) || 0) >= LIMIT_ALL_HOUR || Number(c.get(k.day) || 0) >= LIMIT_ALL_DAY) return { error: 'busy' };
+  if (Number(c.get(k.rnHour) || 0) + k.rn > LIMIT_ROOM_NIGHTS_HOUR || Number(c.get(k.rnDay) || 0) + k.rn > LIMIT_ROOM_NIGHTS_DAY) return { error: 'busy' };
   if (k.who.some(function (w) { return Number(c.get(w) || 0) >= LIMIT_PER_GUEST_HOUR; })) return { error: 'too-many' };
   return {};
 }
@@ -262,6 +357,8 @@ function spamCount(data, code) {
   var c = CacheService.getScriptCache(), k = spamKeys(data);
   var up = function (key, ttl) { c.put(key, String(Number(c.get(key) || 0) + 1), ttl); };
   up(k.hour, 3600); up(k.day, 86400);
+  c.put(k.rnHour, String(Number(c.get(k.rnHour) || 0) + k.rn), 3600);
+  c.put(k.rnDay, String(Number(c.get(k.rnDay) || 0) + k.rn), 86400);
   k.who.forEach(function (w) { up(w, 3600); });
   c.put(k.same, code, 1800); // the same booking again within 30 min → same code, no new row or e-mail
 }
@@ -339,7 +436,7 @@ function bookedMap(from, to) {
   var values = sheet.getRange(2, 1, last - 1, headers.length).getValues();
   var content = readContent() || { rooms: [] };
   values.forEach(function (v) {
-    if (ACTIVE_STATUSES.indexOf(String(v[H('Status')])) < 0) return;
+    if (!holdsRoom(v, H)) return;
     var cin = normDate(v[H('Check-in')]), cout = normDate(v[H('Check-out')]);
     if (!cin || !cout || cout <= from || cin >= to) return;
     var id = H('Room ID') >= 0 ? String(v[H('Room ID')] || '') : '';
@@ -364,6 +461,7 @@ function checkAndPrice(data, pending) {
   if (!data.roomId || !data.checkin || !data.checkout) return { error: 'missing-room' };
   var room = (content.rooms || []).filter(function (r) { return r.id === data.roomId && r.visible !== false; })[0];
   if (!room) return { error: 'not-available' };
+  if (!checkGuests(room, data.adults, data.children)) return { error: 'bad-guests' };
   var q = CalmaPricing.quote(content, room, data.planId, data.checkin, data.checkout, {
     today: cairoToday(), adults: data.adults, children: data.children,
     codeHash: data.promoCode ? hashCode(data.promoCode) : ''
@@ -405,27 +503,102 @@ function readContent() {
 }
 
 function saveContent(content) {
-  if (!content || !content.rooms || !content.settings) return { status: 'error', message: 'bad-content' };
+  if (!content || typeof content !== 'object' || !Array.isArray(content.rooms) || !content.settings || typeof content.settings !== 'object') return { status: 'error', message: 'bad-content' };
+  if (!content.rooms.length) return { status: 'error', message: 'bad-content' }; // never publish an empty hotel by mistake
+  var badUrl = findUnsafeText(content);
+  if (badUrl) return { status: 'error', message: 'unsafe-link: ' + badUrl };
   content.updatedAt = new Date().toISOString();
   var text = JSON.stringify(content);
+  if (text.length > MAX_CONTENT_BYTES) return { status: 'error', message: 'too-large' };
   var files = DriveApp.getFilesByName(CONTENT_FILE);
-  if (files.hasNext()) files.next().setContent(text);
+  if (files.hasNext()) {
+    var file = files.next();
+    backupContent(file.getBlob().getDataAsString('UTF-8')); // every save keeps the previous version
+    file.setContent(text);
+  }
   else contentFolder().createFile(CONTENT_FILE, text, 'application/json');
   CacheService.getScriptCache().remove('content');
   return { status: 'ok', updatedAt: content.updatedAt };
+}
+
+/** No javascript:/data: links and no HTML tags anywhere in the content (defence in depth —
+ *  the website escapes everything too). Returns the first bad value, or ''. */
+function findUnsafeText(o, depth) {
+  depth = depth || 0;
+  if (depth > 12) return 'too-deep';
+  if (typeof o === 'string') {
+    var t = o.replace(/[\u0000-\u0020\u007f-\u00a0]+/g, '').toLowerCase();
+    if (/^(javascript|vbscript|data|file):/.test(t) || /<\s*\/?\s*(script|iframe|object|embed|svg|style|link|meta|base|form)\b/i.test(o) || /\bon[a-z]+\s*=/i.test(o) && /</.test(o)) return o.slice(0, 60);
+    return '';
+  }
+  if (o && typeof o === 'object') {
+    var keys = Object.keys(o);
+    for (var i = 0; i < keys.length; i++) {
+      if (keys[i] === '__proto__' || keys[i] === 'constructor' || keys[i] === 'prototype') return keys[i];
+      var r = findUnsafeText(o[keys[i]], depth + 1);
+      if (r) return r;
+    }
+  }
+  return '';
+}
+
+function backupFolder() {
+  var name = 'CALMA Website Content Backups', it = DriveApp.getFoldersByName(name);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(name);
+}
+function backupContent(oldText) {
+  try {
+    if (!oldText) return;
+    var folder = backupFolder();
+    folder.createFile('content-' + Utilities.formatDate(new Date(), HOTEL_TZ, 'yyyy-MM-dd_HH-mm-ss') + '.json', oldText, 'application/json');
+    var list = [], it = folder.getFiles();
+    while (it.hasNext()) list.push(it.next());
+    list.sort(function (a, b) { return b.getDateCreated() - a.getDateCreated(); });
+    list.slice(CONTENT_BACKUPS).forEach(function (f) { f.setTrashed(true); });
+  } catch (e) { Logger.log('Content backup failed: ' + e); }
+}
+/** Run ▷ restoreLatestBackup from the editor to undo the last save of the website content
+ *  (e.g. if someone got into the panel and broke the site). Run it again to go one more step back. */
+function restoreLatestBackup() {
+  var it = backupFolder().getFiles(), list = [];
+  while (it.hasNext()) list.push(it.next());
+  if (!list.length) { Logger.log('No backups yet.'); return; }
+  list.sort(function (a, b) { return b.getDateCreated() - a.getDateCreated(); });
+  var text = list[0].getBlob().getDataAsString('UTF-8');
+  JSON.parse(text); // must be valid
+  var files = DriveApp.getFilesByName(CONTENT_FILE);
+  if (files.hasNext()) files.next().setContent(text); else contentFolder().createFile(CONTENT_FILE, text, 'application/json');
+  list[0].setTrashed(true);
+  CacheService.getScriptCache().remove('content');
+  Logger.log('Restored ' + list[0].getName());
 }
 
 function uploadImage(data) {
   if (!data.data) return { status: 'error', message: 'no-data' };
   var mime = String(data.mime || 'image/jpeg').toLowerCase();
   if (['image/jpeg', 'image/png', 'image/webp', 'image/gif'].indexOf(mime) < 0) return { status: 'error', message: 'bad-type' };
+  var cache = CacheService.getScriptCache(), hk = 'up_' + Utilities.formatDate(new Date(), HOTEL_TZ, 'yyyyMMddHH');
+  if (Number(cache.get(hk) || 0) >= LIMIT_UPLOADS_HOUR) return { status: 'error', message: 'too-many' };
   var bytes = Utilities.base64Decode(String(data.data).replace(/^data:[^,]+,/, ''));
   if (bytes.length > 8 * 1024 * 1024) return { status: 'error', message: 'too-large' };
-  var name = (data.name || 'photo') .replace(/[^\w.\-]+/g, '-').slice(0, 60);
+  if (!looksLikeImage(bytes, mime)) return { status: 'error', message: 'bad-type' }; // the bytes must really be that image type
+  cache.put(hk, String(Number(cache.get(hk) || 0) + 1), 3600);
+  var name = String(data.name || 'photo').replace(/[^\w.\-]+/g, '-').slice(0, 60);
   var blob = Utilities.newBlob(bytes, mime, Date.now() + '-' + name);
   var file = contentFolder().createFile(blob);
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return { status: 'ok', id: file.getId(), url: 'https://lh3.googleusercontent.com/d/' + file.getId() + '=w1600' };
+}
+
+/** Checks the file's first bytes (magic number) against the declared type. */
+function looksLikeImage(b, mime) {
+  var u = function (i) { return (b[i] + 256) % 256; };
+  if (b.length < 12) return false;
+  if (mime === 'image/jpeg') return u(0) === 0xFF && u(1) === 0xD8 && u(2) === 0xFF;
+  if (mime === 'image/png') return u(0) === 0x89 && u(1) === 0x50 && u(2) === 0x4E && u(3) === 0x47;
+  if (mime === 'image/gif') return u(0) === 0x47 && u(1) === 0x49 && u(2) === 0x46;
+  if (mime === 'image/webp') return u(0) === 0x52 && u(1) === 0x49 && u(2) === 0x46 && u(3) === 0x46 && u(8) === 0x57 && u(9) === 0x45 && u(10) === 0x42 && u(11) === 0x50;
+  return false;
 }
 
 // ---------------------- admin auth ----------------------
@@ -446,13 +619,13 @@ function sign(text) {
   return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(text, tokenSecret()));
 }
 function makeToken() {
-  var exp = String(Date.now() + 7 * 24 * 3600 * 1000); // valid for 7 days
+  var exp = String(Date.now() + 3 * 24 * 3600 * 1000); // valid for 3 days
   return exp + '.' + sign(exp);
 }
 function checkToken(token) {
   if (!token) return false;
   var parts = String(token).split('.');
-  if (parts.length !== 2 || Number(parts[0]) < Date.now()) return false;
+  if (parts.length !== 2 || !/^\d{13}$/.test(parts[0]) || Number(parts[0]) < Date.now() || Number(parts[0]) > Date.now() + 4 * 24 * 3600 * 1000) return false;
   return safeEqual(sign(parts[0]), parts[1]);
 }
 
